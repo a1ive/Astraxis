@@ -268,7 +268,7 @@ naif_id = -170
 center = "500@399"
 center_naif_id = 399
 start = "2021-12-25 13:02"
-stop = "2031-11-09 00:00"
+stop = "2031-11-16 00:00"
 base_step_minutes = 360
 
 # JWST, Euclid, Roman, TESS and Chandra end in a forecast: tools/refresh/monthly_refresh.py
@@ -305,7 +305,7 @@ naif_id = -211
 center = "500@399"
 center_naif_id = 399
 start = "2026-08-30 12:00"
-stop = "2028-11-08 13:00"
+stop = "2028-11-15 13:00"
 base_step_minutes = 60     # the first day starts near the Earth at ~10 km/s
 verify_step_minutes = 20
 
@@ -338,7 +338,7 @@ naif_id = -95
 center = "500@399"
 center_naif_id = 399
 start = "2018-04-18 23:37"
-stop = "2028-05-03 13:00"
+stop = "2028-05-20 13:00"
 base_step_minutes = 60     # the phasing loops of the first two months dip to a 200 km perigee
 verify_step_minutes = 20
 kepler_gm_km3_s2 = 398600.435507   # the Earth (DE440, JPL SSD astrodynamic parameters)
@@ -366,7 +366,7 @@ naif_id = -151
 center = "500@399"
 center_naif_id = 399
 start = "1999-08-07 07:32"
-stop = "2027-04-28 12:00"
+stop = "2027-06-02 12:00"
 base_step_minutes = 60
 verify_step_minutes = 20
 tolerance_km = 5.0
