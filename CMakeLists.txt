@@ -158,6 +158,8 @@ astraxis_add_shaders(astraxis_shaders
     shaders/bloom_downsample.frag.hlsl
     shaders/black_hole.frag.hlsl
     shaders/black_hole_composite.frag.hlsl
+    shaders/black_hole_resolve.frag.hlsl
+    shaders/black_hole_cached.frag.hlsl
     shaders/neutron_star.frag.hlsl
     shaders/jet.frag.hlsl
     shaders/milky_way.frag.hlsl

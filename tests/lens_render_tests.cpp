@@ -62,10 +62,44 @@ void check_coverage(int w, int h, glm::dvec3 position, double sy)
     }
 }
 
+void check_cache_key()
+{
+    auto u = camera({0, 0, 70}, 0.4, 1.8);
+    u.targets = {960, 540, 1920, 1080};
+    u.flow0.x = 1.0f;
+    const auto steady = lens_key(u, 1);
+    u.params.w = 30.0f;
+    expect(lens_key(u, 1) == steady, "steady hot flows should ignore the disk clock");
+    expect(lens_key(u, 2) != steady, "redrawing the sky must invalidate the lens");
+    auto changed = u;
+    changed.targets.z -= 1.0f;
+    expect(lens_key(changed, 1) != steady, "odd resize with the same prepass size");
+    changed = u;
+    changed.right.x += 0.001f;
+    expect(lens_key(changed, 1) != steady, "camera direction changed");
+    changed = u;
+    changed.stars.y += 0.1f;
+    expect(lens_key(changed, 1) != steady, "star brightness changed");
+    u.spot1.x = 1.0f;
+    const auto flare = lens_key(u, 1);
+    expect(flare != steady, "flare started");
+    u.spot0.z += 0.01f;
+    expect(lens_key(u, 1) != flare, "flare moved");
+    u.flow0.x = 0.0f;
+    u.params.z = 0.6f;
+    const auto disk = lens_key(u, 1);
+    u.params.w += 1.0f;
+    expect(lens_key(u, 1) != disk, "thin disk rotated");
+    u.params.w -= 1.0f;
+    u.sky.w = 1.0f;
+    expect(lens_key(u, 1) != disk, "frequency shifts changed");
+}
+
 } // namespace
 
 int main()
 {
+    check_cache_key();
     const auto close_rect = lens_bounds(camera({0, 0, 60}, 0.4, 1.8), 1920, 1080, 4);
     expect(close_rect.w == 1920 && close_rect.h == 1080, "near lens must keep the full viewport");
     const auto distant = lens_bounds(camera({0, 0, 100000}, 0.4, 1.8), 1920, 1080, 4);

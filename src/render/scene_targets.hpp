@@ -31,9 +31,13 @@ struct BlackHoleTargets {
     SDL_GPUTexture* sky = nullptr;   // RGBA32F: sky direction, fade (negative where opaque)
     uint32_t width = 0;
     uint32_t height = 0;
-    bool traced = false;         // a trace waits to be composited
+    SDL_GPUTexture* layer = nullptr; // optional scene-sized RGBA16F, signed coverage
+    bool valid = false;             // trace matches key
+    bool resolved = false;          // layer matches key
+    bool allocation_failed = false;
+    LensWork work = LensWork::None; // pending scene draw, consumed once
     SDL_Rect scissor{}; // scene pixels, including the interpolation footprint
-    BlackHoleUniforms uniforms;  // of that trace (the composite traces again at edges)
+    LensKey key;
 };
 
 // A SplatPass's off-screen nebula (reduced resolution, one sample per pixel).

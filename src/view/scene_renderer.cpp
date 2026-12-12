@@ -3078,6 +3078,7 @@ void SceneRenderer::render(const Frame& frame, const Simulation& sim, const Outp
     profile.stage("KerrTrace");
     trace_black_hole(frame.cmd, frame.width, frame.height, options.star_brightness, sim, output_view,
                      targets.black_hole);
+    profile.lens(targets.black_hole.work, targets.black_hole.scissor, frame.width, frame.height);
     profile.stage("Pinwheel");
     if (m_pinwheel.has_grains() && sim.pinwheel_visibility() > 0.0) {
         m_pinwheel.render(frame.cmd, targets.pinwheel, view, pinwheel_item(sim, output_view), frame.width,

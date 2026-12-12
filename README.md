@@ -136,6 +136,8 @@ Set `ASTRAXIS_PROFILE=1` before launch. Set `ASTRAXIS_LOG` to a file path to cap
 
 For GPU execution times, inspect the named command groups in a graphics capture. Direct3D 12 markers require WinPixEventRuntime.dll. Profiling adds no GPU waits.
 
+The lens log counts draws, new traces, full-resolution layer builds and subsequent layer hits. The mean scissor is a fraction of scene area. Try `--scene m87 --event 2` after the camera settles. The jet should keep moving as the layer is reused. A moving thin disk or flare changes the cache key. For comparisons, launch with `ASTRAXIS_LENS_CACHE=0` or `ASTRAXIS_LENS_SCISSOR=0` to disable either optimization independently.
+
 ## Wallpaper and screensaver (Windows)
 
 Both run on Windows 10 and Windows 11.
