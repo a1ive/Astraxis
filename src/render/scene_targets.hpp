@@ -4,6 +4,7 @@
 #include "render/corona_uniforms.hpp"
 #include "render/disk_uniforms.hpp"
 #include "render/gpu_device.hpp"
+#include "render/render_profile.hpp"
 
 #include <SDL3/SDL_gpu.h>
 
@@ -77,6 +78,7 @@ public:
     SDL_GPURenderPass* begin_scene_pass(SDL_GPUCommandBuffer* cmd, SDL_FColor clear_color) const;
     SDL_GPUTexture* hdr() const { return m_hdr; }
 
+    RenderProfile profile;
     CoronaTargets corona;
     DiskTargets disk;
     BloomChain bloom;             // managed by PostProcess
