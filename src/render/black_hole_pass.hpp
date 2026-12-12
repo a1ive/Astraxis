@@ -27,9 +27,16 @@ public:
     // mipmaps) used where lensing squeezes the sky; the stars and their grid
     // (StarfieldPass::sky_stars(), sky_cells()) drawn as points elsewhere; the
     // Milky Way map (equirectangular, mipmapped; null for none).
-    void set_sky(SDL_GPUTexture* cube) { m_sky = cube; }
+    void set_sky(SDL_GPUTexture* cube)
+    {
+        m_sky = cube;
+        ++m_sky_revision; // the cubemap can be redrawn in place
+    }
     void set_stars(SDL_GPUBuffer* stars, SDL_GPUBuffer* cells, SDL_GPUTexture* milky_way)
     {
+        if (stars != m_stars || cells != m_cells || milky_way != m_milky_way) {
+            ++m_sky_revision;
+        }
         m_stars = stars;
         m_cells = cells;
         m_milky_way = milky_way;
@@ -49,7 +56,16 @@ private:
 
     bool ensure_targets(BlackHoleTargets& targets, uint32_t width, uint32_t height);
 
+    bool resolve_layer(SDL_GPUCommandBuffer* cmd, BlackHoleTargets& targets);
+    void draw_lens(SDL_GPUCommandBuffer* cmd, SDL_GPURenderPass* pass, const BlackHoleTargets& targets,
+                   SDL_GPUGraphicsPipeline* pipeline);
+
+    uint64_t m_sky_revision = 0;
+    bool m_cache = true;
+    bool m_scissor = true;
     SDL_GPUDevice* m_device = nullptr;
+    SDL_GPUGraphicsPipeline* m_resolve_pipeline = nullptr;
+    SDL_GPUGraphicsPipeline* m_cached_pipeline = nullptr;
     SDL_GPUGraphicsPipeline* m_trace_pipeline = nullptr;
     SDL_GPUGraphicsPipeline* m_composite_pipeline = nullptr;
     SDL_GPUGraphicsPipeline* m_neutron_star_pipeline = nullptr;

@@ -66,9 +66,6 @@ void SceneTargets::release()
         SDL_ReleaseGPUTexture(m_device, level.texture);
     }
     bloom = {};
-    SDL_ReleaseGPUTexture(m_device, black_hole.color);
-    SDL_ReleaseGPUTexture(m_device, black_hole.sky);
-    black_hole = {};
     SDL_ReleaseGPUTexture(m_device, pinwheel.color);
     pinwheel = {};
     SDL_ReleaseGPUTexture(m_device, nebula.color);
@@ -113,6 +110,12 @@ SDL_GPURenderPass* SceneTargets::begin_scene_pass(SDL_GPUCommandBuffer* cmd, SDL
 void SceneTargets::release_scene()
 {
     if (m_device) {
+        // A one-pixel resize can change the resolved size without changing
+        // the rounded-up half size. Retire the entire per-output cache.
+        SDL_ReleaseGPUTexture(m_device, black_hole.color);
+        SDL_ReleaseGPUTexture(m_device, black_hole.sky);
+        SDL_ReleaseGPUTexture(m_device, black_hole.layer);
+        black_hole = {};
         SDL_ReleaseGPUTexture(m_device, m_msaa_color);
         SDL_ReleaseGPUTexture(m_device, m_hdr);
         SDL_ReleaseGPUTexture(m_device, m_depth);

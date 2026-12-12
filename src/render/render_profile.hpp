@@ -14,6 +14,8 @@
 
 namespace astraxis {
 
+enum class LensWork { None, Trace, Reuse, Resolve, Cached };
+
 // Per output. Measure CPU work and command recording without stalling the GPU.
 // SDL 3.4 exposes debug groups but no timestamp queries. Use the matching groups
 // in a GPU capture for device timings. Keep stage calls in a fixed order.
@@ -58,6 +60,18 @@ public:
         }
     }
 
+    void lens(LensWork work, const SDL_Rect& rect, uint32_t width, uint32_t height)
+    {
+        if (!m_cmd || work == LensWork::None) {
+            return;
+        }
+        ++m_lens_frames;
+        m_traces += work == LensWork::Trace;
+        m_resolves += work == LensWork::Resolve;
+        m_hits += work == LensWork::Cached;
+        m_coverage += double(rect.w) * rect.h / (double(width) * height);
+    }
+
     void finish(uint32_t width, uint32_t height)
     {
         if (!m_cmd) {
@@ -80,6 +94,13 @@ public:
         SDL_Log("Profile %p %ux%u | frame interval ms p50/p95/p99 %.2f/%.2f/%.2f | CPU mean ms%s",
                 static_cast<void*>(this), width, height, m_intervals[49] / 1e6, m_intervals[94] / 1e6,
                 m_intervals[98] / 1e6, times.c_str());
+        if (m_lens_frames) {
+            SDL_Log("Lens %p | draws=%u traces=%u layer builds=%u layer hits=%u mean scissor=%.3f%%",
+                    static_cast<void*>(this), m_lens_frames, m_traces, m_resolves, m_hits,
+                    100.0 * m_coverage / m_lens_frames);
+            m_lens_frames = m_traces = m_resolves = m_hits = 0;
+            m_coverage = 0.0;
+        }
         m_samples = 0;
         m_frames = 0;
     }
@@ -97,6 +118,11 @@ private:
     size_t m_index = 0;
     size_t m_frames = 0;
     unsigned m_samples = 0;
+    unsigned m_lens_frames = 0;
+    unsigned m_traces = 0;
+    unsigned m_resolves = 0;
+    unsigned m_hits = 0;
+    double m_coverage = 0.0;
     bool m_open = false;
 };
 

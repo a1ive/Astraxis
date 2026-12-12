@@ -3,6 +3,8 @@
 #include <glm/mat4x4.hpp>
 #include <glm/vec4.hpp>
 
+#include <cstdint>
+
 namespace astraxis {
 
 // Per-frame inputs of shaders/black_hole.hlsli (see there for the meaning),
@@ -32,7 +34,27 @@ struct BlackHoleUniforms {
     glm::vec4 flow2{0.0f};       // display gain, far-view fade
     glm::vec4 spot0{0.0f};       // flare hot spot: orbit radius (M), Gaussian sigma (M), phase now (rad), Omega (per M)
     glm::vec4 spot1{0.0f};       // tau0 x strength (0: none), source temperature (1e10 K), |camera| (M)
+
+    bool operator==(const BlackHoleUniforms&) const = default;
 };
 static_assert(sizeof(BlackHoleUniforms) <= 4096, "SDL's Vulkan backend limits a uniform binding to 4 KiB");
+
+// Use exactly the shader inputs, including the two target sizes, observer
+// frame, flare phase, sky settings and scene resource generation. The clock
+// only enters disk_emission() when a luminous thin disk is present.
+struct LensKey {
+    BlackHoleUniforms uniforms;
+    uint64_t sky_revision = 0;
+
+    bool operator==(const LensKey&) const = default;
+};
+
+inline LensKey lens_key(BlackHoleUniforms u, uint64_t sky_revision)
+{
+    if (u.params.z <= 0.0f) {
+        u.params.w = 0.0f;
+    }
+    return {u, sky_revision};
+}
 
 } // namespace astraxis

@@ -6,10 +6,13 @@
 #include "render/texture.hpp"
 
 #include <shaders/black_hole.frag.h>
+#include <shaders/black_hole_cached.frag.h>
 #include <shaders/black_hole_composite.frag.h>
+#include <shaders/black_hole_resolve.frag.h>
 #include <shaders/fullscreen.vert.h>
 #include <shaders/neutron_star.frag.h>
 
+#include <SDL3/SDL_hints.h>
 #include <SDL3/SDL_log.h>
 
 #include <algorithm>
@@ -78,6 +81,8 @@ SDL_GPUGraphicsPipeline* create_composite_pipeline(SDL_GPUDevice* device, const 
 bool BlackHolePass::init(SDL_GPUDevice* device, const SceneTargetFormat& format)
 {
     m_device = device;
+    m_cache = SDL_GetHintBoolean("ASTRAXIS_LENS_CACHE", true);
+    m_scissor = SDL_GetHintBoolean("ASTRAXIS_LENS_SCISSOR", true);
 
     if (!create_pipelines(format)) {
         return false;
@@ -118,6 +123,10 @@ bool BlackHolePass::init(SDL_GPUDevice* device, const SceneTargetFormat& format)
 
 bool BlackHolePass::set_format(const SceneTargetFormat& format)
 {
+    SDL_ReleaseGPUGraphicsPipeline(m_device, m_resolve_pipeline);
+    SDL_ReleaseGPUGraphicsPipeline(m_device, m_cached_pipeline);
+    m_resolve_pipeline = nullptr;
+    m_cached_pipeline = nullptr;
     SDL_ReleaseGPUGraphicsPipeline(m_device, m_trace_pipeline);
     m_trace_pipeline = nullptr;
     SDL_ReleaseGPUGraphicsPipeline(m_device, m_composite_pipeline);
@@ -173,6 +182,36 @@ bool BlackHolePass::create_pipelines(const SceneTargetFormat& format)
         m_trace_pipeline = SDL_CreateGPUGraphicsPipeline(device, &info);
     }
 
+    // The optional cache has its own single-sample, unblended resolve and a
+    // small scene draw. The direct composite remains available on failure.
+    if (m_cache) {
+        SDL_GPUShader* resolve = create_shader(device, {.dxil = kBlackHoleResolveFragDxil,
+                                                        .spirv = kBlackHoleResolveFragSpirv,
+                                                        .stage = SDL_GPU_SHADERSTAGE_FRAGMENT,
+                                                        .num_samplers = 5,
+                                                        .num_storage_buffers = 2,
+                                                        .num_uniform_buffers = 1});
+        SDL_GPUShader* cached = create_shader(device, {.dxil = kBlackHoleCachedFragDxil,
+                                                       .spirv = kBlackHoleCachedFragSpirv,
+                                                       .stage = SDL_GPU_SHADERSTAGE_FRAGMENT,
+                                                       .num_samplers = 1,
+                                                       .num_uniform_buffers = 1});
+        if (resolve && cached) {
+            SDL_GPUColorTargetDescription target = {};
+            target.format = kTraceColorFormat;
+            SDL_GPUGraphicsPipelineCreateInfo info = {};
+            info.vertex_shader = vs;
+            info.fragment_shader = resolve;
+            info.primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST;
+            info.target_info.color_target_descriptions = &target;
+            info.target_info.num_color_targets = 1;
+            m_resolve_pipeline = SDL_CreateGPUGraphicsPipeline(device, &info);
+            m_cached_pipeline = create_composite_pipeline(device, format, vs, cached);
+        }
+        SDL_ReleaseGPUShader(device, resolve);
+        SDL_ReleaseGPUShader(device, cached);
+    }
+
     m_composite_pipeline = create_composite_pipeline(device, format, vs, composite_fs);
     m_neutron_star_pipeline = create_composite_pipeline(device, format, vs, neutron_star_fs);
 
@@ -192,6 +231,10 @@ void BlackHolePass::shutdown()
     if (!m_device) {
         return;
     }
+    SDL_ReleaseGPUGraphicsPipeline(m_device, m_resolve_pipeline);
+    SDL_ReleaseGPUGraphicsPipeline(m_device, m_cached_pipeline);
+    m_resolve_pipeline = nullptr;
+    m_cached_pipeline = nullptr;
     SDL_ReleaseGPUGraphicsPipeline(m_device, m_trace_pipeline);
     SDL_ReleaseGPUGraphicsPipeline(m_device, m_composite_pipeline);
     SDL_ReleaseGPUGraphicsPipeline(m_device, m_neutron_star_pipeline);
@@ -216,6 +259,7 @@ bool BlackHolePass::ensure_targets(BlackHoleTargets& targets, uint32_t width, ui
     if (targets.color && targets.width == width && targets.height == height) {
         return true;
     }
+    SDL_ReleaseGPUTexture(m_device, targets.layer);
     SDL_ReleaseGPUTexture(m_device, targets.color);
     SDL_ReleaseGPUTexture(m_device, targets.sky);
     targets = {};
@@ -246,23 +290,42 @@ bool BlackHolePass::ensure_targets(BlackHoleTargets& targets, uint32_t width, ui
 void BlackHolePass::trace(SDL_GPUCommandBuffer* cmd, uint32_t width, uint32_t height, const BlackHoleUniforms& u,
                           BlackHoleTargets& targets)
 {
-    targets.traced = false;
+    targets.work = LensWork::None;
     const uint32_t w = std::max(1u, (width + kTraceDivisor - 1) / kTraceDivisor);
     const uint32_t h = std::max(1u, (height + kTraceDivisor - 1) / kTraceDivisor);
     // Keep the complete targets and viewport: all shader UVs and gradients
     // stay in the original coordinates. Clears also cover the skipped texels.
-    const LensRect trace_rect = lens_bounds(u, static_cast<int>(w), static_cast<int>(h), 1);
+    const auto bounds = [&](int x, int y, int padding) {
+        return m_scissor ? lens_bounds(u, x, y, padding) : LensRect{0, 0, x, y};
+    };
+    const LensRect trace_rect = bounds(static_cast<int>(w), static_cast<int>(h), 1);
     if (trace_rect.empty() || !m_sky || !ensure_targets(targets, w, h)) {
         return;
     }
 
     // A composite pixel sees four trace samples and may fetch neighbours
     // for a one-sided gradient. Include two trace texels on either side.
-    const LensRect rect = lens_bounds(u, static_cast<int>(width), static_cast<int>(height), 2 * kTraceDivisor);
+    const LensRect rect = bounds(static_cast<int>(width), static_cast<int>(height), 2 * kTraceDivisor);
     targets.scissor = {rect.x, rect.y, rect.w, rect.h};
-    targets.uniforms = u;
-    targets.uniforms.targets = glm::vec4(static_cast<float>(w), static_cast<float>(h), static_cast<float>(width),
-                                         static_cast<float>(height));
+    BlackHoleUniforms inputs = u;
+    inputs.targets = glm::vec4(static_cast<float>(w), static_cast<float>(h), static_cast<float>(width),
+                               static_cast<float>(height));
+    const LensKey key = lens_key(inputs, m_sky_revision);
+    if (m_cache && targets.valid && targets.key == key) {
+        // Only allocate after seeing the very same view twice. Small lenses
+        // already have a cheap scissored composite and need no full-size copy.
+        targets.work = LensWork::Reuse;
+        if (targets.resolved) {
+            targets.work = LensWork::Cached;
+        } else if (rect.w * double(rect.h) >= 0.25 * width * height && resolve_layer(cmd, targets)) {
+            targets.resolved = true;
+            targets.work = LensWork::Resolve;
+        }
+        return;
+    }
+    targets.valid = false;
+    targets.resolved = false;
+    targets.key = key;
 
     SDL_GPUColorTargetInfo color[2] = {};
     color[0].texture = targets.color;
@@ -283,19 +346,52 @@ void BlackHolePass::trace(SDL_GPUCommandBuffer* cmd, uint32_t width, uint32_t he
         {.texture = m_blackbody, .sampler = m_linear},
     };
     SDL_BindGPUFragmentSamplers(pass, 0, bindings, 2);
-    SDL_PushGPUFragmentUniformData(cmd, 0, &targets.uniforms, sizeof(targets.uniforms));
+    SDL_PushGPUFragmentUniformData(cmd, 0, &targets.key.uniforms, sizeof(targets.key.uniforms));
     SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
     SDL_EndGPURenderPass(pass);
-    targets.traced = true;
+    targets.valid = true;
+    targets.work = LensWork::Trace;
 }
 
-void BlackHolePass::composite(SDL_GPUCommandBuffer* cmd, SDL_GPURenderPass* pass, BlackHoleTargets& targets)
+bool BlackHolePass::resolve_layer(SDL_GPUCommandBuffer* cmd, BlackHoleTargets& targets)
 {
-    if (!targets.traced) {
-        return;
+    if (!m_resolve_pipeline || !m_cached_pipeline || targets.allocation_failed) {
+        return false;
+    }
+    if (!targets.layer) {
+        SDL_GPUTextureCreateInfo info = {};
+        info.type = SDL_GPU_TEXTURETYPE_2D;
+        info.width = static_cast<uint32_t>(targets.key.uniforms.targets.z);
+        info.height = static_cast<uint32_t>(targets.key.uniforms.targets.w);
+        info.layer_count_or_depth = 1;
+        info.num_levels = 1;
+        info.usage = SDL_GPU_TEXTUREUSAGE_COLOR_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER;
+        info.format = kTraceColorFormat;
+        targets.layer = SDL_CreateGPUTexture(m_device, &info);
+        if (!targets.layer) {
+            targets.allocation_failed = true;
+            SDL_LogWarn(SDL_LOG_CATEGORY_GPU, "Lens cache unavailable: %s", SDL_GetError());
+            return false;
+        }
+    }
+    SDL_GPUColorTargetInfo target = {};
+    target.texture = targets.layer;
+    target.load_op = SDL_GPU_LOADOP_CLEAR;
+    target.store_op = SDL_GPU_STOREOP_STORE;
+    SDL_GPURenderPass* pass = SDL_BeginGPURenderPass(cmd, &target, 1, nullptr);
+    if (!pass) {
+        return false;
     }
     SDL_SetGPUScissor(pass, &targets.scissor);
-    SDL_BindGPUGraphicsPipeline(pass, m_composite_pipeline);
+    draw_lens(cmd, pass, targets, m_resolve_pipeline);
+    SDL_EndGPURenderPass(pass);
+    return true;
+}
+
+void BlackHolePass::draw_lens(SDL_GPUCommandBuffer* cmd, SDL_GPURenderPass* pass, const BlackHoleTargets& targets,
+                              SDL_GPUGraphicsPipeline* pipeline)
+{
+    SDL_BindGPUGraphicsPipeline(pass, pipeline);
     // Without a Milky Way map any texture will do: its brightness is 0.
     const SDL_GPUTextureSamplerBinding bindings[5] = {
         {.texture = m_sky, .sampler = m_sky_sampler},
@@ -307,12 +403,36 @@ void BlackHolePass::composite(SDL_GPUCommandBuffer* cmd, SDL_GPURenderPass* pass
     SDL_BindGPUFragmentSamplers(pass, 0, bindings, 5);
     SDL_GPUBuffer* const storage[2] = {m_stars, m_cells};
     SDL_BindGPUFragmentStorageBuffers(pass, 0, storage, 2);
-    SDL_PushGPUFragmentUniformData(cmd, 0, &targets.uniforms, sizeof(targets.uniforms));
+    SDL_PushGPUFragmentUniformData(cmd, 0, &targets.key.uniforms, sizeof(targets.key.uniforms));
     SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
+}
+
+void BlackHolePass::composite(SDL_GPUCommandBuffer* cmd, SDL_GPURenderPass* pass, BlackHoleTargets& targets)
+{
+    if (targets.work == LensWork::None) {
+        // Do not retain a large layer after switching to a scene without a lens.
+        if (targets.layer && targets.key.sky_revision != m_sky_revision) {
+            SDL_ReleaseGPUTexture(m_device, targets.layer);
+            targets.layer = nullptr;
+            targets.resolved = false;
+        }
+        return;
+    }
+    const BlackHoleUniforms& u = targets.key.uniforms;
+    SDL_SetGPUScissor(pass, &targets.scissor);
+    if (targets.resolved && m_cached_pipeline) {
+        SDL_BindGPUGraphicsPipeline(pass, m_cached_pipeline);
+        const SDL_GPUTextureSamplerBinding binding{targets.layer, m_point};
+        SDL_BindGPUFragmentSamplers(pass, 0, &binding, 1);
+        SDL_PushGPUFragmentUniformData(cmd, 0, &u.params, sizeof(u.params));
+        SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
+    } else {
+        draw_lens(cmd, pass, targets, m_composite_pipeline);
+    }
     // The jet and all subsequent draws share the scene render pass.
-    const SDL_Rect full{0, 0, static_cast<int>(targets.uniforms.targets.z), static_cast<int>(targets.uniforms.targets.w)};
+    const SDL_Rect full{0, 0, static_cast<int>(u.targets.z), static_cast<int>(u.targets.w)};
     SDL_SetGPUScissor(pass, &full);
-    targets.traced = false; // one composite per trace
+    targets.work = LensWork::None;
 }
 
 void BlackHolePass::draw_neutron_star(SDL_GPUCommandBuffer* cmd, SDL_GPURenderPass* pass, const NeutronStarUniforms& u)
