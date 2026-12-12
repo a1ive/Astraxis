@@ -3032,6 +3032,9 @@ void SceneRenderer::render(const Frame& frame, const Simulation& sim, const Outp
                            const ViewOptions& options)
 {
     SceneTargets& targets = *frame.targets;
+    RenderProfile& profile = targets.profile;
+    profile.begin(frame.cmd);
+    profile.stage("Prepare");
     const CameraView& view = output_view.camera;
     const float time = static_cast<float>(sim.animation_time());
 
@@ -3058,24 +3061,31 @@ void SceneRenderer::render(const Frame& frame, const Simulation& sim, const Outp
     const float neutron_star_blend = static_cast<float>(
         glm::smoothstep(kNeutronStarMinRadiusPx, kNeutronStarFullRadiusPx, largest_radius_px));
     build_body_items(sim, output_view, options, neutron_star);
+    profile.stage("BuildLines");
     build_orbit_lines(sim, output_view, options);
     build_orbit_snapshots(sim, output_view, options);
     build_magnetic_lines(sim, output_view, options); // in the same pass, after the orbits
     build_magnetospheres(sim, output_view, options);
+    profile.stage("BuildEffects");
     build_habitable_zones(sim, output_view, options);
     build_comet_items(sim, output_view, options);
     add_accretion_gas(sim, view);
 
     // Uploads (copy passes) must precede the render passes.
+    profile.stage("Upload");
     m_orbits.upload(frame.cmd);
     m_dust.upload(frame.cmd);
+    profile.stage("KerrTrace");
     trace_black_hole(frame.cmd, frame.width, frame.height, options.star_brightness, sim, output_view,
                      targets.black_hole);
+    profile.stage("Pinwheel");
     if (m_pinwheel.has_grains() && sim.pinwheel_visibility() > 0.0) {
         m_pinwheel.render(frame.cmd, targets.pinwheel, view, pinwheel_item(sim, output_view), frame.width,
                           frame.height);
     }
+    profile.stage("AccretionGlow");
     m_accretion_glow.render(frame.cmd, targets.accretion_glow, view, frame.width, frame.height);
+    profile.stage("Nebula");
     if (m_nebula.has_grains()) {
         build_nebula_items(sim, output_view);
         if (!m_nebula_items.empty()) {
@@ -3083,49 +3093,80 @@ void SceneRenderer::render(const Frame& frame, const Simulation& sim, const Outp
         }
     }
 
+    profile.stage("Corona");
     m_corona.render(frame.cmd, targets.corona, corona_uniforms(sim.scene(), view), frame.width, frame.height);
+    profile.stage("Disk");
     m_disk.render(frame.cmd, targets.disk, disk_uniforms(sim.scene(), view, sim.clock().t_tdb), frame.width, frame.height);
 
+    profile.stop();
     SDL_GPURenderPass* pass = targets.begin_scene_pass(frame.cmd, {0.0f, 0.0f, 0.0f, 1.0f});
+    profile.stage("Sky");
     const float sky = static_cast<float>(sim.sky_visibility());
     m_starfield.draw(frame.cmd, pass, view, options.star_brightness * sky, sky);
 
     SunLight sun;
     sun.ambient = kAmbient;
+    profile.stage("Bodies");
     m_bodies.draw(frame.cmd, pass, view, sun, m_body_items);
+    profile.stage("Scars");
     m_impacts.draw_scars(frame.cmd, pass, view, m_impact_scars);
+    profile.stage("CoronaComposite");
     m_corona.composite(frame.cmd, pass, targets.corona);
+    profile.stage("Atmospheres");
     m_atmospheres.draw(frame.cmd, pass, view, m_atmosphere_items);
+    profile.stage("Auroras");
     m_auroras.draw(frame.cmd, pass, view, m_aurora_items);
+    profile.stage("Plumes");
     m_plumes.draw(frame.cmd, pass, view, time, m_plume_items);
+    profile.stage("Impacts");
     m_impacts.draw_plumes(frame.cmd, pass, view, m_impact_plumes);
+    profile.stage("Comets");
     m_comets.draw(frame.cmd, pass, view, time, m_comet_items);
+    profile.stage("Dust");
     m_dust.draw(frame.cmd, pass, view, static_cast<float>(kDustMinPx));
+    profile.stage("GlowComposite");
     m_accretion_glow.composite(pass, targets.accretion_glow);
+    profile.stage("Rings");
     m_rings.draw(frame.cmd, pass, view, m_ring_items);
+    profile.stage("RingAuroras");
     m_auroras.draw(frame.cmd, pass, view, m_aurora_items, true);
+    profile.stage("Belts");
     build_belt_items(sim, output_view, options);
     m_belts.draw(frame.cmd, pass, view, m_belt_items);
+    profile.stage("PinwheelComposite");
     m_pinwheel.composite(pass, targets.pinwheel);
+    profile.stage("NebulaComposite");
     m_nebula.composite(pass, targets.nebula);
+    profile.stage("DiskComposite");
     m_disk.composite(frame.cmd, pass, targets.disk);
+    profile.stage("KerrComposite");
     m_black_hole.composite(frame.cmd, pass, targets.black_hole);
+    profile.stage("Jet");
     if (JetUniforms jet; jet_uniforms(sim, view, jet)) {
         m_jet.draw(frame.cmd, pass, jet);
     }
+    profile.stage("NeutronStar");
     if (neutron_star >= 0) {
         draw_neutron_star(frame.cmd, pass, sim, view, neutron_star, neutron_star_blend, options.star_brightness);
     }
+    profile.stage("Stars");
     draw_stars(frame.cmd, pass, sim, output_view, neutron_star, neutron_star_blend);
     // The donor's halo is part of the background seen through the disk.
+    profile.stage("AccretionPlumes");
     m_plumes.draw(frame.cmd, pass, view, time, m_accretion_items);
+    profile.stage("Beams");
     m_beams.draw(frame.cmd, pass, view, m_beam_items);
+    profile.stage("HabitableZones");
     m_habitable_zones.draw(frame.cmd, pass, view, m_zone_items, kHabitableZoneConservative, kHabitableZoneOptimistic);
+    profile.stage("OrbitLines");
     m_orbits.draw(frame.cmd, pass, view, options.line_width);
+    profile.stop();
     SDL_EndGPURenderPass(pass);
 
+    profile.stage("Post");
     m_post.run(frame.cmd, targets, frame.width, frame.height, frame.swapchain, options.post,
                static_cast<float>(sim.fade()));
+    profile.finish(frame.width, frame.height);
 }
 
 } // namespace astraxis

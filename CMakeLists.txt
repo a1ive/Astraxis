@@ -267,6 +267,7 @@ add_executable(astraxis
     src/render/post_process.hpp
     src/render/render_output.cpp
     src/render/render_output.hpp
+    src/render/render_profile.hpp
     src/render/scene_targets.cpp
     src/render/scene_targets.hpp
     src/render/ring_pass.cpp

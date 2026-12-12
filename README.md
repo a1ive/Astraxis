@@ -130,6 +130,12 @@ Settings are stored in `config.toml` next to the executable. The window saves pa
 
 Under *Performance*, lower *Antialiasing* from the default 4x MSAA to 2x or off, or set *Resolution* to 75% or 50% for faster, softer rendering. A frame rate cap also reduces power use.
 
+### Profiling
+
+Set `ASTRAXIS_PROFILE=1` before launch. Set `ASTRAXIS_LOG` to a file path to capture the log in Release builds. Each output reports 100 successive frame intervals (including waits and frame caps) and mean CPU times in milliseconds for scene preparation and recording each pass. A skipped draw still has a stage. The CPU times exclude simulation, view computation, UI and presentation.
+
+For GPU execution times, inspect the named command groups in a graphics capture. Direct3D 12 markers require WinPixEventRuntime.dll. Profiling adds no GPU waits.
+
 ## Wallpaper and screensaver (Windows)
 
 Both run on Windows 10 and Windows 11.
