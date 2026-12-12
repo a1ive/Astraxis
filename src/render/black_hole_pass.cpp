@@ -1,6 +1,7 @@
 #include "render/black_hole_pass.hpp"
 
 #include "core/color.hpp"
+#include "render/black_hole_bounds.hpp"
 #include "render/shader.hpp"
 #include "render/texture.hpp"
 
@@ -248,10 +249,17 @@ void BlackHolePass::trace(SDL_GPUCommandBuffer* cmd, uint32_t width, uint32_t he
     targets.traced = false;
     const uint32_t w = std::max(1u, (width + kTraceDivisor - 1) / kTraceDivisor);
     const uint32_t h = std::max(1u, (height + kTraceDivisor - 1) / kTraceDivisor);
-    if (!m_sky || !ensure_targets(targets, w, h)) {
+    // Keep the complete targets and viewport: all shader UVs and gradients
+    // stay in the original coordinates. Clears also cover the skipped texels.
+    const LensRect trace_rect = lens_bounds(u, static_cast<int>(w), static_cast<int>(h), 1);
+    if (trace_rect.empty() || !m_sky || !ensure_targets(targets, w, h)) {
         return;
     }
 
+    // A composite pixel sees four trace samples and may fetch neighbours
+    // for a one-sided gradient. Include two trace texels on either side.
+    const LensRect rect = lens_bounds(u, static_cast<int>(width), static_cast<int>(height), 2 * kTraceDivisor);
+    targets.scissor = {rect.x, rect.y, rect.w, rect.h};
     targets.uniforms = u;
     targets.uniforms.targets = glm::vec4(static_cast<float>(w), static_cast<float>(h), static_cast<float>(width),
                                          static_cast<float>(height));
@@ -267,6 +275,8 @@ void BlackHolePass::trace(SDL_GPUCommandBuffer* cmd, uint32_t width, uint32_t he
     if (!pass) {
         return;
     }
+    const SDL_Rect scissor{trace_rect.x, trace_rect.y, trace_rect.w, trace_rect.h};
+    SDL_SetGPUScissor(pass, &scissor);
     SDL_BindGPUGraphicsPipeline(pass, m_trace_pipeline);
     const SDL_GPUTextureSamplerBinding bindings[2] = {
         {.texture = m_sky, .sampler = m_sky_sampler},
@@ -284,6 +294,7 @@ void BlackHolePass::composite(SDL_GPUCommandBuffer* cmd, SDL_GPURenderPass* pass
     if (!targets.traced) {
         return;
     }
+    SDL_SetGPUScissor(pass, &targets.scissor);
     SDL_BindGPUGraphicsPipeline(pass, m_composite_pipeline);
     // Without a Milky Way map any texture will do: its brightness is 0.
     const SDL_GPUTextureSamplerBinding bindings[5] = {
@@ -298,6 +309,9 @@ void BlackHolePass::composite(SDL_GPUCommandBuffer* cmd, SDL_GPURenderPass* pass
     SDL_BindGPUFragmentStorageBuffers(pass, 0, storage, 2);
     SDL_PushGPUFragmentUniformData(cmd, 0, &targets.uniforms, sizeof(targets.uniforms));
     SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
+    // The jet and all subsequent draws share the scene render pass.
+    const SDL_Rect full{0, 0, static_cast<int>(targets.uniforms.targets.z), static_cast<int>(targets.uniforms.targets.w)};
+    SDL_SetGPUScissor(pass, &full);
     targets.traced = false; // one composite per trace
 }
 
