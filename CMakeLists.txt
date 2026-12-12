@@ -230,6 +230,7 @@ add_executable(astraxis
     src/render/beam_pass.hpp
     src/render/belt_pass.cpp
     src/render/belt_pass.hpp
+    src/render/black_hole_bounds.hpp
     src/render/black_hole_pass.cpp
     src/render/black_hole_pass.hpp
     src/render/jet_pass.cpp
@@ -385,6 +386,10 @@ target_link_libraries(astraxis_tests PRIVATE astraxis_sim astraxis_settings stb)
 target_compile_definitions(astraxis_tests PRIVATE ASTRAXIS_ASSET_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets")
 astraxis_set_warnings(astraxis_tests)
 add_test(NAME astraxis_tests COMMAND astraxis_tests)
+add_executable(astraxis_lens_tests tests/lens_render_tests.cpp)
+target_link_libraries(astraxis_lens_tests PRIVATE astraxis_sim)
+astraxis_set_warnings(astraxis_lens_tests)
+add_test(NAME astraxis_lens_tests COMMAND astraxis_lens_tests)
 
 if(WIN32)
     # Checks the wallpaper layer without a GPU (e.g. in a virtual machine with

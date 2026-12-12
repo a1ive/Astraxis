@@ -32,6 +32,7 @@ struct BlackHoleTargets {
     uint32_t width = 0;
     uint32_t height = 0;
     bool traced = false;         // a trace waits to be composited
+    SDL_Rect scissor{}; // scene pixels, including the interpolation footprint
     BlackHoleUniforms uniforms;  // of that trace (the composite traces again at edges)
 };
 
