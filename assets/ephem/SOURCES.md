@@ -854,7 +854,9 @@ durations must not be interpreted as predictions for a ground observer.
 
 ## 海王星外天体（`trans_neptunian.toml`，`tools/bake/tno_states.py`）
 
-场景只取一个历元（2026-01-01 00:00 TDB）的 Horizons 状态，其余时刻都由加载器的 N 体积分算出，不使用星历表。`tno_states.py` 取四颗巨行星的系统质心、冥王星系统质心和各小天体（含 Haumea 和 2026 ED138）相对太阳中心的 ICRF 状态，输出可直接粘进场景的 `[[nbody.members]]`，并在注释里写上 JPL 轨道解的编号。重新取数后要重新运行 `tests/trans_neptunian_tests.cpp`：测试把 1950 和 2100 年的位置与 Horizons 比较，并检查各共振角在整个积分区间内保持天平动。
+场景只取一个历元（2026-01-01 00:00 TDB）的 Horizons 状态，其余时刻都由加载器的 N 体积分算出，不使用星历表。`tno_states.py` 取四颗巨行星的系统质心、冥王星系统质心和各小天体（含 Haumea、2026 ED138 和 2010 WD81）相对太阳中心的 ICRF 状态，输出可直接粘进场景的 `[[nbody.members]]`，并在注释里写上 JPL 轨道解的编号。重新取数后要重新运行 `tests/trans_neptunian_tests.cpp`：测试把 1950 和 2100 年的位置与 Horizons 比较，并检查各共振角在整个积分区间内保持天平动。
+
+[MPEC 2026-X162](https://minorplanetcenter.net/mpec/K26/K26XG2.html) 给出了 2010 WD81 的测位记录。TESS（C57）的三组观测与 [Han 等 2026](https://arxiv.org/abs/2611.18452) 表 2 的 TESS TNO-2 对应。场景采用 Horizons 的 `DES=2010 WD81;`（JPL#1，2026-12-17 获取）。测试另用论文表 2 核对第 19、59、73 扇区中段的日心距离 r，分别为 57.8、56.7、56.3 au。表 1 的半长轴 62.645 au 是 JD 2460000.5 的太阳系质心根数，与通报中另一历元的日心根数不能直接比较。
 
 太阳的 GM 并入水星、金星、地月和火星系统（DE440），巨行星用系统 GM。成员的 `icrf_state` 给出相对 `relative_to` 质心的 km、km/s 状态；`knots_per_orbit` 可按成员覆盖场景值，Sedna 这类高偏心轨道需要更多节点才能画顺近日点附近的路径。两个无质量成员之间不计算引力。冥王星和 Haumea 的卫星不参与积分，用平根数挂在各自的系统上，来源写在场景文件头。
 

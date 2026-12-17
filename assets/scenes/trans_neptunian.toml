@@ -1,7 +1,8 @@
 # Beyond Neptune: the kinds of trans-Neptunian objects, and the mean-motion resonances that
 # keep many of them away from Neptune. Neptune's Trojans (1:1), 1995 DA2 (4:3), Pluto and
-# Orcus (3:2), 1996 TR66 and 2000 JG81 (2:1), 1999 DE9 (5:2), Gonggong (10:3), and Haumea
-# and 2026 ED138 at the edge of the 12:7; the classical belt (Arrokoth, Quaoar, Makemake);
+# Orcus (3:2), 1996 TR66 and 2000 JG81 (2:1), 1999 DE9 (5:2), 2010 WD81 (3:1 in this
+# integration), Gonggong (10:3), and Haumea and 2026 ED138 at the edge of the 12:7;
+# the classical belt (Arrokoth, Quaoar, Makemake);
 # the scattered disk (Eris); and the detached objects Sedna and 2012 VP113. Pluto with its
 # five moons, Haumea with its two. Every orbit is integrated here with the four giant planets
 # from the Julian year -8000 to 52,000, so that the slow swings of the resonances can be followed.
@@ -69,6 +70,12 @@
 #        resonance, phi = 12 lambda - 7 lambda_N - 3 varpi - 2 Omega librating about 180
 #        deg with amplitude 95-115 deg in 46% of the clones over 10 Myr (a resonant
 #        candidate); g - r = 0.63, too red for Haumea's family.
+# [HA26] Han et al. 2026 (arXiv:2611.18452), Tables 1 and 2: TESS TNO-2, sectors 19,
+#        59 and 73, mean heliocentric distance 56.9 au. H_V = 3.6, diameter 520-1300 km
+#        for albedos 0.25-0.04. Barycentric a = 62.645 au at JD 2460000.5.
+# [MPC]  MPEC 2026-X162 (https://minorplanetcenter.net/mpec/K26/K26XG2.html):
+#        2010 WD81, observations from 2010-11-17 to 2023-12-30, including the three
+#        TESS visits (C57) in [HA26].
 # [SBDB] JPL Small-Body Database (https://ssd-api.jpl.nasa.gov/sbdb.api, retrieved
 #        2026-11-13): absolute magnitudes H, for the bodies without a measured size.
 # [INT]  This scene's own integration (tests/trans_neptunian_tests.cpp): the libration
@@ -325,6 +332,15 @@ name = "1999 DE9"                          # 5:2 [DES], [CH03]
 parent = "Sun"
 radii_km = [221.1]                         # H 4.89 [SBDB]
 color = "#9a9088"
+orbit_color = "#e0a060"
+[bodies.orbit]
+type = "nbody"
+
+[[bodies]]
+name = "2010 WD81"                         # TESS TNO-2 [HA26], [MPC]; 3:1 here [INT]
+parent = "Sun"
+radii_km = [400.0]                         # [HA26] H_V = 3.6, assumed albedo 0.10
+color = "#bcbaba"                          # illustrative
 orbit_color = "#e0a060"
 [bodies.orbit]
 type = "nbody"
@@ -700,6 +716,15 @@ relative_to = ["Sun"]
 position_km = [2.741453071e+08, -5.178977801e+09, -4.780993731e+09]
 velocity_km_s = [3.977837008220e+00, -8.975313204435e-01, 5.776696716855e-01]
 
+[[nbody.members]]
+body = "2010 WD81"
+gm_km3_s2 = 0.0                # a test particle
+knots_per_orbit = 128
+relative_to = ["Sun"]
+[nbody.members.icrf_state]      # [HZN] (2010 WD81), JPL#1
+position_km = [5.498804433e+08, 6.476823597e+09, 5.159629898e+09]
+velocity_km_s = [-3.889632780151e+00, -9.418933084286e-01, -1.389320965912e+00]
+
 # --- Frames --------------------------------------------------------------------------------
 # Turning with Neptune (x toward Neptune, z along its orbit normal), resonant orbits close
 # into fixed patterns.
@@ -713,7 +738,7 @@ origin = "Sun"
 
 # --- Events ---------------------------------------------------------------------------------
 # Patterns: a p:q resonance repeats after p orbits of Neptune (164.8 years each), so each
-# resonant trail is that long: 2:1 120,380 days, 3:2 180,570, 4:3 240,760, 5:2 300,950,
+# resonant trail is that long: 2:1 120,380 days, 3:2 and 3:1 180,570, 4:3 240,760, 5:2 300,950,
 # 10:3 601,900, 12:7 722,280. The Trojans' trails are one swing about their point, 9,500 years [INT].
 
 [[events]]
@@ -974,6 +999,7 @@ trails = [                     # only the classical orbits and the planets'
     { body = "1996 TR66", trail = "none" },
     { body = "2000 JG81", trail = "none" },
     { body = "1999 DE9", trail = "none" },
+    { body = "2010 WD81", trail = "none" },
     { body = "Gonggong", trail = "none" },
     { body = "Eris", trail = "none" },
     { body = "Sedna", trail = "none" },
@@ -1001,3 +1027,24 @@ caption = """\
     2012 VP113 never come within 75 au of the Sun, far beyond Neptune's reach. How \
     they got there, perhaps from a passing star in the Sun's birth cluster, is \
     still debated."""
+
+[[events]]
+name = "2010 WD81 (TESS TNO-2) near the 3:1 resonance"
+time = "2019-12-10"            # TESS sector 19 [HA26]
+focus = "Sun"
+frame = "Turning with Neptune"
+distance_km = 4.2e10
+from_body = "Neptune"
+phase_deg = 180.0
+elevation_deg = 90.0
+warp = 315576000.0             # 10 years per second
+trails = [
+    { body = "2010 WD81", trail = "history", trail_history_days = 180570.0 },
+]
+belts = []
+# [HA26], [MPC], [INT]
+caption = """\
+    TESS caught 2010 WD81 against the crowded Milky Way in 2019, 2022 and 2023. \
+    In this simulation, 2010 WD81 returns to perihelion ahead of Neptune every \
+    three Neptunian years. That pattern holds for the 60,000 years shown here. \
+    We don't know how long it lasts."""

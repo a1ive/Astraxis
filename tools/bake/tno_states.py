@@ -1,4 +1,4 @@
-"""Initial states for the N-body integration of assets/scenes/kuiper_belt.toml.
+"""Initial states for the N-body integration of assets/scenes/trans_neptunian.toml.
 
 Fetches JPL Horizons geometric state vectors (ICRF, TDB, km and km/s) relative to the
 Sun's center (500@10) at one epoch and prints them as [[nbody.members]] tables. The
@@ -39,6 +39,7 @@ TARGETS = [
     ("Sedna", "90377;"),
     ("2012 VP113", "DES=2012 VP113;"),
     ("2026 ED138", "DES=2026 ED138;"),
+    ("2010 WD81", "DES=2010 WD81;"),
 ]
 
 

@@ -165,6 +165,9 @@ void test_horizons()
     check_position(scene, "Sedna", jd2100, {-4.631554446364971e9, 1.022975817730068e10, 3.069951264715179e9}, 0.01);
     check_position(scene, "2001 QR322", jd1950, {-2.256167498071764e9, -3.588928366241788e9, -1.443338114156276e9}, 0.01);
     check_position(scene, "2001 QR322", jd2100, {-4.135863474910993e9, -1.780483764158350e9, -6.802158952573375e8}, 0.01);
+    // 2010 WD81, JPL#1.
+    check_position(scene, "2010 WD81", jd1950, {8.525346251019959e9, 5.753509768319777e9, 5.936968841146832e9}, 0.01);
+    check_position(scene, "2010 WD81", jd2100, {-4.839557177271833e9, -9.484793498400040e8, -1.556725629273780e9}, 0.01);
 }
 
 void test_resonances()
@@ -186,6 +189,7 @@ void test_resonances()
         {"1996 TR66", 2, 1, -180.0, 40.0, 95.0},    // asymmetric, ahead of Neptune
         {"2000 JG81", 2, 1, 0.0, 10.0, 350.0},      // symmetric: about 180, wide
         {"1999 DE9", 5, 2, 0.0, 45.0, 320.0},
+        {"2010 WD81", 3, 1, 0.0, 25.0, 145.0},    // [INT] nominal orbit only, ahead of Neptune
         {"Gonggong", 10, 3, 0.0, 125.0, 235.0},
     };
     for (const Case& c : cases) {
@@ -269,6 +273,18 @@ void test_orbits()
         const std::string what = std::string(name) + " stays beyond 75 au";
         check(r_min > 75.0, what.c_str(), r_min);
     }
+
+    // TESS TNO-2 [HA26], Table 2: heliocentric r (not observer distance) near the
+    // middle of sectors 19, 59 and 73, rounded to tenths of an au.
+    const int wd81 = scene.find("2010 WD81");
+    auto check_tess_distance = [&](CalendarDateTime date, double expected_au) {
+        const double t = tdb_from_utc_jd(jd_from_calendar(date));
+        const double r = glm::length(scene.icrf_state_at(wd81, t).position) / kAuKm;
+        check(std::abs(r - expected_au) < 0.06, "2010 WD81 matches TESS heliocentric distance (au)", r);
+    };
+    check_tess_distance({2019, 12, 10}, 57.8);
+    check_tess_distance({2022, 12, 10}, 56.7);
+    check_tess_distance({2023, 12, 20}, 56.3);
 
     // The classical belt: Arrokoth cold (near-circular, in the plane), Makemake hot ("up to
     // 30 degrees"), both between the 3:2 (39.4 au) and 2:1 (47.8 au).
