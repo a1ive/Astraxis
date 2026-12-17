@@ -810,6 +810,8 @@ void test_mercury_scene()
     const int earth = scene.find("Earth");
     const int messenger = scene.find("MESSENGER");
     const int bepi = scene.find("BepiColombo");
+    const int mio = scene.find("Mio (prediction)");
+    check(mio > 0 && scene.bodies[static_cast<size_t>(mio)].parent == mercury, "Mio orbits Mercury");
     check(mercury > 0 && venus > 0 && earth > 0 && messenger > 0 && bepi > 0, "mercury.toml bodies");
     auto at = [&](int body, double t) { return scene.icrf_state_at(body, t).position; };
     auto tdb = [](const CalendarDateTime& c) { return (jd_from_calendar(c) - kJ2000Jd) * kSecondsPerDay; };
@@ -877,6 +879,34 @@ void test_mercury_scene()
     check(!scene.bodies[static_cast<size_t>(messenger)].visible, "MESSENGER gone after the impact");
     scene.update(tdb({2004, 1, 1, 0, 0, 0}));
     check(!scene.bodies[static_cast<size_t>(messenger)].visible, "MESSENGER not there before its launch");
+
+    // No Mio during cruise or at separation. The May prediction starts at 22:50 TDB,
+    // independently of the reconstructed MPO. Check the JLP SPK's first J2000 position.
+    const double start_mio = tdb({2026, 12, 9, 22, 50, 0});
+    scene.update(start_mio - 1.0);
+    check(!scene.bodies[static_cast<size_t>(mio)].visible, "Mio hidden before the planning arc");
+    scene.update(start_mio);
+    const glm::dvec3 mio_start(-3095.744318, -10636.768755, -7880.396843);
+    check(scene.bodies[static_cast<size_t>(mio)].visible &&
+              glm::length(at(mio, start_mio) - at(mercury, start_mio) - mio_start) < 0.01,
+          "Mio starts at the planning kernel's own position");
+
+    // Independent Horizons query, -121 @ 500@199, geometric ICRF km after the Dec 13 burn.
+    const double after_burn = tdb({2026, 12, 14, 6, 0, 37});
+    const glm::dvec3 mpo_hzn(256.617872, -3684.445062, 4357.655596);
+    const double mpo_error = glm::length(at(bepi, after_burn) - at(mercury, after_burn) - mpo_hzn);
+    check(mpo_error < 2.0, "MPO after Mio release matches Horizons (km)", mpo_error);
+
+    // Horizons mission notes: Mio 590 x 11640 km. MPO has already lowered its apoapsis.
+    double mio_low = 1e300, mio_high = 0.0, mpo_high = 0.0;
+    for (double t = after_burn; t < after_burn + 36000.0; t += 30.0) {
+        const double h = glm::length(at(mio, t) - at(mercury, t)) - r_mercury;
+        mio_low = std::min(mio_low, h);
+        mio_high = std::max(mio_high, h);
+        mpo_high = std::max(mpo_high, glm::length(at(bepi, t) - at(mercury, t)) - r_mercury);
+    }
+    check(std::abs(mio_low - 590.0) < 20.0 && std::abs(mio_high - 11640.0) < 30.0 && mpo_high < mio_high - 1000.0,
+          "Mio prediction extends beyond MPO after orbit lowering (km)", mio_high);
 
     // BepiColombo's science orbit (Horizons notes: MPO 480 x 1500 km, 2.3 h).
     double lowest = 1e300;

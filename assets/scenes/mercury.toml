@@ -4,10 +4,9 @@
 #
 # MESSENGER: Earth, 2 Venus and 3 Mercury flybys, orbit insertion on 2011-03-18, four
 # years in a 12-hour (later 8-hour) polar orbit, impact on 2015-04-30. BepiColombo:
-# Earth, 2 Venus and 6 Mercury flybys under solar-electric thrust, capture in late
-# November 2026, then a 2.3-hour polar orbit (the MPO; the Japanese Mio, released on
-# the way down, is not in Horizons). The default view starts now: BepiColombo is
-# closing in on Mercury.
+# Earth, 2 Venus and 6 Mercury flybys under solar-electric thrust, capture on
+# 2026-11-21 and Mio release on 2026-12-09 UTC. BepiColombo follows ESA's MPO.
+# JAXA's Mio is shown separately on its predicted orbit, without a release animation.
 #
 # Sources
 # [MMAG] Anderson et al. 2011, Science 333, 1859, and 2012, JGR Planets 117, E00L12: a dipole
@@ -25,7 +24,7 @@
 # [HZN]  JPL Horizons state vectors, baked by tools/bake/horizons_bake.py (tools/bake/ephem.toml):
 #        - MESSENGER (-236): JHU/APL trajectory delivered 2015-04-02; heliocentric from
 #          launch to 2011-03-12, then relative to Mercury until the impact.
-#        - BepiColombo (-121): ESA MPO trajectory, fit through 2026-09-28 and predicted
+#        - BepiColombo (-121): ESA MPO trajectory, fit through 2026-12-14 and predicted
 #          thereafter; heliocentric to 2026-10-20, then relative to Mercury to 2027-04-10.
 #        - Mercury and Venus (body centers), heliocentric 2004-07-01 .. 2027-04-12 / 2030;
 #          the Earth-Moon barycenter 1972..2100 and the geocentric Moon (Earth and Moon
@@ -81,9 +80,10 @@
 #          BepiColombo": from April 2024 the transfer module's electric thrusters could not
 #          reach full power; a new trajectory moved the arrival to November 2026.
 #        [BCA] ESA, "Latest updates: BepiColombo's arrival at Mercury": the transfer module
-#          separated on 2026-09-03; orbit insertion planned for 2026-11-21; MPO and Mio to
-#          separate on 2026-12-09/10; science from April 2027.
-#        Paths, orbits and the views: [HZN] (below).
+#          separated on 2026-09-03; orbit insertion on 2026-11-21; science planned for April 2027.
+#        [MIO] JAXA, www.jaxa.jp/press/2026/12/20261214-1_j.html: separation at 07:47 JST
+#          on 10 December. ESA SPICE bc_mmo_jlp_20261209_20271210_v01.bsp (-68): May 2026
+#          planning solution, starting 2026-12-09 22:50 TDB, ~5390 km from MPO at that time.
 # Flyby times (TDB at the spacecraft) and altitudes: computed from the baked data
 # (tools/bake/ephem.toml encounters); altitudes above the mean (Mercury, Venus) or
 # equatorial (Earth) radius.
@@ -223,7 +223,7 @@ lon_peri_deg = [-23.91744784, 0.45223625]
 node_deg = [49.71320984, -0.26852431]
 
 # --- Spacecraft ---------------------------------------------------------------------
-# Children of the Sun; the orbital phases are tables relative to Mercury, added to
+# The two cruise trajectories are children of the Sun; their orbital phases are added to
 # Mercury's position (relative_to). The cruise trail stays (the whole tour since
 # launch); in the Mercury-centered frame trails are cut to the last day (the capture
 # event shows a month).
@@ -273,6 +273,23 @@ relative_to = "Mercury"
 # https://www.esa.int/ESA_Multimedia/Images/2026/09/MTM_separation_signal_confirmation
 time = "2026-09-03 13:49"
 shape = "shapes/bepi_mpo.mesh"            # MPO alone, in the same atlas
+
+[[bodies]]
+name = "Mio (prediction)"
+parent = "Mercury"
+kind = "spacecraft"
+radii_km = [0.00145]                       # encloses the drum and folded antenna
+shape = "shapes/bepi_mio.mesh"             # ESA SciFleet, stowed configuration
+texture = "textures/bepi_mcs.png"
+point_at = "Sun"                           # illustrative, spin axis perpendicular to sunlight
+fill_light = 0.2
+color = "#ffcf8c"
+orbit_color = "#ffa954"
+trail = "history"
+trail_history_days = 0.39                  # one ~9.3 h orbit
+[bodies.orbit]                             # [MIO] independent prediction, no link to MPO
+type = "ephemeris"
+file = "ephem/bepi_mio.eph"
 
 [[frames]]
 name = "Mercury-centered"
@@ -515,7 +532,7 @@ caption = """\
     the thrusters unable to reach full power; a new trajectory, with the same flybys of \
     Mercury, moved the arrival from December 2025 to November 2026."""
 
-# Capture: first periapsis in orbit 2026-11-21 18:49:11 TDB, ~630 km above the surface.
+# Capture: first periapsis in orbit 2026-11-21 18:44 TDB, ~630 km above the surface.
 [[events]]
 name = "BepiColombo: capture by Mercury (2026-11)"
 time_tdb = "2026-10-26 00:00"
@@ -526,27 +543,43 @@ distance_km = 6.0e5
 warp = 7200.0
 # [BCA], [HZN]
 caption = """\
-    The transfer module was released on 3 September 2026. If all goes to plan, MPO \
-    with Mio still attached slips into orbit on 21 November 2026; the trajectories \
-    shown here are predictions."""
+    After releasing the transfer module on 3 September, MPO and Mio entered orbit \
+    together on 21 November 2026. Each braking manoeuvre brought the far end of \
+    their orbit closer to Mercury."""
 [[events.trails]]                          # the weeks-long capture loops
 body = "BepiColombo"
 trail_history_days = 30.0
 
-# Science orbit (480 x 1500 km, 2.3 h, polar) from mid-February 2027.
+[[events]]
+name = "BepiColombo: MPO and Mio after separation (2026-12-14)"
+time_tdb = "2026-12-14 06:00"
+focus = "Mercury"
+frame = "Mercury-centered"
+from_orbit_normal = "Mio (prediction)"
+distance_km = 5.0e4
+warp = 360.0
+trails = [{ body = "BepiColombo", trail_history_days = 0.35 }]
+# [BCA], [HZN], [MIO]
+caption = """\
+    Mio separated on 10 December in Japan (9 December, 22:47 UTC). Blue traces \
+    ESA's MPO after its 13 December braking burn. Orange shows a May 2026 prediction \
+    for Mio's 9.3-hour orbit. The gap between the spacecraft is uncertain."""
+
+# The MPO prediction reaches its 2.36-hour orbit on 2027-03-04.
 [[events]]
 name = "BepiColombo: science orbit (2027-03)"
 time_tdb = "2027-03-15 00:00"
 focus = "Mercury"
 frame = "Mercury-centered"
-distance_km = 1.5e4
+from_orbit_normal = "Mio (prediction)"
+distance_km = 5.0e4
 warp = 120.0
-# [BCA], [HZN]
+trails = [{ body = "BepiColombo", trail_history_days = 0.10 }]
+# [BCA], [HZN], [MIO]
 caption = """\
-    The two orbiters are scheduled to separate in December 2026, and science \
-    should begin in April 2027. Shown is ESA's MPO in its planned polar orbit, \
-    about 2.3 hours around; Japan's Mio, which will study Mercury's magnetosphere, \
-    is not in the data."""
+    Both orbits are predictions. ESA's MPO circles Mercury in about 2.36 hours \
+    to map the planet. JAXA's Mio travels out to nearly 12,000 km above the \
+    surface to explore the magnetosphere. Science operations are planned for April."""
 
 [[events]]
 name = "MESSENGER, up close (2012-01-04)"

@@ -323,12 +323,12 @@ NASA 3D Resources（<https://github.com/nasa/NASA-3D-Resources>，提交 `11ebb4
 | `solar_orbiter.glb` | Solar Orbiter，[18 m（翼展）](https://www.esa.int/Science_Exploration/Space_Science/Solar_Orbiter/Solar_Orbiter_factsheet) | `c542189e24a5190ffcc451a589845cb89db4ece55445fff3977c3c082d728bc7` |
 | `venus_express.glb` | Venus Express，[8 m（翼展）](https://www.esa.int/Science_Exploration/Space_Science/Venus_Express/The_spacecraft) | `5734b72c9007a8cbfb99838728d5cec12643c70310a11d548adefd00e7bc2f0c` |
 
-运行以下命令可重建这批资源。网格与图集同名，BepiColombo 的巡航组合体和单独的 MPO 共用 `bepi_mcs.png`。
+运行以下命令可重建这批资源。网格与图集同名，BepiColombo 的巡航组合体、MPO 和 Mio 共用 `bepi_mcs.png`。Mio 取自组合体的 `bepi_mmo_undeployed` 节点，保留鼓形舱体和收拢的天线，沿用组合体翼展标定。自旋轴近似垂直于日照方向，未模拟自旋或天线展开。
 
 Giotto 的图集去掉了天线反射面和机身上的 ESA 标志及其在小零件上的投影残片。
 
 ```powershell
-python -E -P tools/shapes/make_spacecraft.py ref bepi_mcs bepi_mpo giotto herschel huygens juice mars_express philae planck solar_orbiter venus_express
+python -E -P tools/shapes/make_spacecraft.py ref bepi_mcs bepi_mpo bepi_mio giotto herschel huygens juice mars_express philae planck solar_orbiter venus_express
 ```
 
 ### Gaia Sky 的模型

@@ -770,6 +770,9 @@ CRAFT['tianwen1_orbiter'] = dict(CRAFT['tianwen1'], texture='tianwen1', skip_obj
 # The MPO alone uses the same atlas. Its own solar wing is almost perpendicular to the MTM's.
 CRAFT['bepi_mpo'] = dict(CRAFT['bepi_mcs'], texture='bepi_mcs', mesh_materials=['bepi_mpo_4k'],
                         origin_m=(0, 365, 32), body_z=(1, 0, 0), body_x=(0, 1, 0))
+# Mio's drum and stowed antenna. Put the spin axis across the Sun direction.
+CRAFT['bepi_mio'] = dict(CRAFT['bepi_mcs'], texture='bepi_mcs', mesh_materials=['bepi_mmo', 'bepi_mmo.001'],
+                        origin_m=(34, 344, -119), body_z=(1, 0, 0), body_x=(0, 0, -1))
 
 
 def linear_to_srgb(c):

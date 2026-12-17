@@ -32,7 +32,7 @@
 #   MESSENGER (-236): 2004-Aug-03 07:15 .. 2015-May-01 18:50 TDB (JHU/APL, delivered 2015-04-02;
 #                    impact on Mercury 2015-04-30)
 #   BepiColombo (-121): 2018-Oct-20 02:14 .. 2027-Apr-10 23:59 TDB (ESA MPO file; fit through
-#                    2026-09-28, prediction thereafter, Mercury orbit insertion late 2026)
+#                    2026-12-14, prediction thereafter). Mio (-68) uses mio_bake.py.
 #   ISEE-3 / ICE (-111): 2014 only; 1978-1986 is reconstructed by tools/isee3/
 #   Parker Solar Probe (-96): 2018-Aug-12 08:16:23 TDB .. 2030-Jan-01 (as flown to
 #                    2026-Sep-01, then the reference planning trajectory)
@@ -1354,8 +1354,8 @@ center_naif_id = 199
 kepler_gm_km3_s2 = 22031.868551
 start = "2026-10-15"
 stop = "2027-04-10 23:58"     # Horizons coverage ends 2027-04-10 23:59
-base_step_minutes = 30
-tolerance_km = 2.0
+base_step_minutes = 4         # resolve the individual orbit-lowering burns
+tolerance_km = 1.5
 periapsides = true
 
 # --- ISEE-3 / ICE (assets/scenes/isee3.toml) ----------------------------------
@@ -1933,7 +1933,7 @@ radius_km = 6051.8
 #   MESSENGER (-236): JHU/APL trajectory delivered 2015-04-02 (as messenger_helio)
 #   Solar Orbiter (-144): ESA, solo_ANC_soc-orbit-stp_20200210-20301120_431_V1_00582,
 #                    "Tracking data fit up to 2026-Sep-17, prediction thereafter"
-#   BepiColombo (-121): ESA, bc_mpo_fcp_00236_20181020_20270411_v01 (as bepi_helio)
+#   BepiColombo (-121): ESA, bc_mpo_fcp_00236_20181020_20270411_v01
 [[target]]
 name = "galileo_venus"
 command = "-77"
