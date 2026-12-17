@@ -1,15 +1,15 @@
-# DART and Hera at the binary asteroid Didymos, 2021-2026.
+# DART and Hera at the binary asteroid Didymos, 2021-2027.
 #
 # NASA's Double Asteroid Redirection Test flew for ten months to the near-Earth asteroid
 # Didymos (about 800 m across, turning every 2.26 hours) and on 2022-09-26 ran into its moon
 # Dimorphos (170 m, 1.2 km out, once around in 11.9 hours) at 6.1 km/s, three minutes
 # ahead of the Italian cubesat LICIACube, which had ridden along and flew past to watch.
-# The impact shortened Dimorphos' orbit by 33 minutes; the ghost of the last event keeps
+# The impact shortened Dimorphos' orbit by 33 minutes; the ghost in the comparison keeps
 # the orbit it had before (2.6 mm/s faster along its path, the push DART and its ejecta
 # gave it). ESA's Hera returns to survey the pair in 2026.
 #
 # Not drawn: the ejecta (a cone of debris and a tail lasting months), the change of
-# Dimorphos' shape (Naidu et al. find it elongated by the impact) and its libration
+# Dimorphos' shape and its tumbling, both observed by Hera [AFC]
 # (limitations.md).
 #
 # Sources
@@ -33,8 +33,15 @@
 #        before the impact a circle of 1.18921 km in 11.921493 h (n0 = 1.46401902e-4
 #        rad/s); after it 11.377 h, settling at 11.3674 h (-33.25 min in all); e 0.0274.
 # [ESA]  ESA SPICE, Hera's approach arc hera_fsr_000008_261028_261107_v01, relative to
-#        Didymos, and the concurrent Didymos and Dimorphos positions from their fsp_000005
-#        kernels. Baked with tools/dart/hera_bake.py (assets/ephem/SOURCES.md).
+#        Didymos, followed separately by the hera_fsp_000106 prediction. Both use
+#        didymos/dimorphos_fsp_000005. See tools/dart/hera_bake.py and assets/ephem/SOURCES.md.
+# [PLAN] ESA CREMA 2.1 Hera and system SPKs, Juventas MLP v02 and Milani MLP v01.
+#        Design trajectories, separate from [ESA]. JAXA's deployment schedule:
+#        https://hera.isas.jaxa.jp/wp-hera/en/4827/
+# [AFC]  ESA Hera Asteroid Framing Camera releases, 2026-11-25 (crater and tumbling)
+#        and 2026-12-14 (Dec 10 shadow). Links and viewing geometry in assets/ephem/SOURCES.md.
+# [CUBE] Deployed models based on ESA's launch kit, structure and frame kernels
+#        (assets/shapes/SOURCES.md). Science axes point at Dimorphos, roll illustrative.
 # [MDLH] Hera, modeled for this project from the ESA launch kit, flight photographs and
 #        the spacecraft frame and structure kernels (assets/shapes/SOURCES.md).
 # [GMS]  The system's GM: n0^2 a^3 / (1 + 3/2 J2 (R/a)^2) from [S547]'s circle, 3.5521e-8
@@ -189,7 +196,7 @@ trail_history_days = 310.0
 [bodies.orbit]                             # [HZN] 20065803, 2021-11 .. 2023-03
 type = "ephemeris"
 file = "ephem/didymos.eph"
-[bodies.orbit.fallback]                    # [ESA] 2026 approach window
+[bodies.orbit.fallback]                    # [ESA] survey and [PLAN] design arcs
 type = "ephemeris"
 file = "ephem/didymos_hera.eph"
 
@@ -212,7 +219,7 @@ trail = "none"
 [bodies.orbit]                             # [S547]
 type = "ephemeris"
 file = "ephem/didymos_bary.eph"
-[bodies.orbit.fallback]                    # [ESA] 2026 approach window
+[bodies.orbit.fallback]                    # [ESA] survey and [PLAN] design arcs
 type = "ephemeris"
 file = "ephem/didymos_bary_hera.eph"
 
@@ -228,7 +235,7 @@ orbit_color = "#c8bca8"
 [bodies.orbit]                             # [S547]
 type = "ephemeris"
 file = "ephem/dimorphos.eph"
-[bodies.orbit.fallback]                    # [ESA] 2026 approach window
+[bodies.orbit.fallback]                    # [ESA] survey and [PLAN] design arcs
 type = "ephemeris"
 file = "ephem/dimorphos_hera.eph"
 
@@ -286,9 +293,44 @@ color = "#f5c8ff"
 orbit_color = "#d79cf0"
 trail = "history"
 trail_history_days = 0.5
-[bodies.orbit]                             # [ESA] -91 relative to Didymos
+[bodies.orbit]                             # [ESA], [PLAN] -91 relative to Didymos
 type = "ephemeris"
 file = "ephem/hera_didymos.eph"
+
+# The deployed meshes enter three minutes after the nominal ejections [PLAN].
+[[bodies]]
+name = "Juventas"
+parent = "Didymos"
+kind = "spacecraft"
+radii_km = [0.00162]                       # JuRa tips [CUBE]
+shape = "shapes/juventas.mesh"
+texture = "textures/juventas.png"
+point_at = "Dimorphos"
+fill_light = 0.35
+color = "#92e6ff"
+orbit_color = "#5fd4ef"
+trail = "history"
+trail_history_days = 0.5
+[bodies.orbit]                             # [PLAN] -9101
+type = "ephemeris"
+file = "ephem/juventas_didymos.eph"
+
+[[bodies]]
+name = "Milani"
+parent = "Didymos"
+kind = "spacecraft"
+radii_km = [0.00082]                       # panel corners [CUBE]
+shape = "shapes/milani.mesh"
+texture = "textures/milani.png"
+point_at = "Dimorphos"
+fill_light = 0.35
+color = "#ffcf88"
+orbit_color = "#ffac54"
+trail = "history"
+trail_history_days = 0.5
+[bodies.orbit]                             # [PLAN] -9102
+type = "ephemeris"
+file = "ephem/milani_didymos.eph"
 
 [[frames]]
 name = "Heliocentric"
@@ -454,3 +496,109 @@ caption = """\
     closed deployers for Milani and Juventas. Its dish is on the side of the bus, \
     under a radio-transparent thermal cover. The deck points at Didymos here, with \
     an illustrative roll and solar wing angle."""
+
+# [ESA], [AFC]. The observer follows the predicted spacecraft, with a chosen field of view.
+[[events]]
+name = "Hera surveys the pair (2026-11-14)"
+time_tdb = "2026-11-14 00:00"
+focus = "Didymos"
+observer = "Hera"
+observer_offset_km = [0.007, 0.0, 0.0]     # ICRF, clear of the spacecraft
+frame = "Didymos-centered"
+fov_deg = 4.8
+warp = 900.0
+hide_orbits = true
+caption = """\
+    From Hera, watch Dimorphos circle the fast-spinning primary. Hera found a crater \
+    spanning the face struck by DART and saw the moon tumbling. This view uses ESA's \
+    predicted trajectory and still shows the pre-impact shape in synchronous rotation."""
+
+# [AFC] Dec 10 imaging date. [ESA] second shadow crossing, closest to the center at 14:43:50 TDB.
+[[events]]
+name = "Dimorphos casts a shadow (2026-12-10)"
+time_tdb = "2026-12-10 14:35"
+focus = "Didymos"
+from_body = "Sun"
+phase_deg = 32.0                          # separate the moon from its shadow
+elevation_deg = -18.0
+frame = "Didymos-centered"
+distance_km = 2.15
+warp = 50.0
+hide_orbits = true
+caption = """\
+    A dark spot crosses Didymos as its moon passes between it and the Sun. Hera \
+    photographed the shadow on 10 December from about 27 km away. This closer view uses \
+    predicted orbits and a spherical moon for the shadow."""
+
+# [PLAN], [CUBE]. Start just over three minutes after each nominal release.
+[[events]]
+name = "Juventas leaves Hera (plan, 2027-01-16)"
+time_tdb = "2027-01-16 13:33:19"
+focus = "Hera"
+frame = "Didymos-centered"
+from_body = "Sun"
+distance_km = 0.026
+warp = 1.5
+hide_orbits = true
+caption = """\
+    Three minutes into its planned flight, Juventas is seven metres from Hera and \
+    drifting away at four centimetres per second. Its solar wings and radar antennas \
+    are shown already extended. The deployment mechanism is omitted."""
+
+[[events]]
+name = "Juventas and its radar (plan, 2027-01-17)"
+time_tdb = "2027-01-17 13:30"
+focus = "Juventas"
+frame = "Didymos-centered"
+from_body = "Dimorphos"
+phase_deg = 32.0
+distance_km = 0.0066
+warp = 1.0
+hide_orbits = true
+caption = """\
+    Four metal strips reach out from the small spacecraft to form the crossed dipoles \
+    of JuRa. The radar will probe the interior of Dimorphos. Here the instruments \
+    face the moon, with an illustrative roll and fill light."""
+
+[[events]]
+name = "Milani leaves Hera (plan, 2027-01-30)"
+time_tdb = "2027-01-30 13:42:34"
+focus = "Hera"
+frame = "Didymos-centered"
+from_body = "Sun"
+elevation_deg = -60.0
+distance_km = 0.026
+warp = 1.5
+hide_orbits = true
+caption = """\
+    Two weeks after Juventas, Milani drifts away from Hera in the mission plan. \
+    This view starts three minutes after release, with both three-panel wings \
+    already unfolded. The doors on Hera remain closed in the model."""
+
+[[events]]
+name = "Milani maps the surface (plan, 2027-01-31)"
+time_tdb = "2027-01-31 13:40"
+focus = "Milani"
+frame = "Didymos-centered"
+from_body = "Dimorphos"
+phase_deg = -48.0
+distance_km = 0.00325
+warp = 1.0
+hide_orbits = true
+caption = """\
+    Milani's ASPECT instrument will map surface composition in visible and infrared \
+    light. VISTA will search for dust around the pair. The model points ASPECT at \
+    Dimorphos, with an illustrative roll and fill light."""
+
+[[events]]
+name = "Three spacecraft at Didymos (plan, 2027-02-21)"
+time_tdb = "2027-02-21 00:00"
+focus = "Didymos"
+frame = "Didymos-centered"
+from_orbit_normal = "Dimorphos"
+distance_km = 42.0
+warp = 1800.0
+caption = """\
+    In this mission design, Juventas works close to the asteroids while Milani \
+    surveys them from farther out. Hera communicates with both spacecraft and \
+    relays their observations to Earth. The trails show the past twelve hours."""

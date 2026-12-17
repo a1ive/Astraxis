@@ -413,6 +413,21 @@ OBJ 使用米制。LCROSS 和 CAPSTONE 的电池面在 OBJ +y，Akatsuki 的在 
 
 11.5 m 翼展和 1.13 m 天线口径取自 [ESA Hera 发射手册](https://esamultimedia.esa.int/docs/HERA_Launch_Kit.pdf)，主要仪器和翼根位置取自 [ESA SPICE 结构核](https://spiftp.esac.esa.int/data/SPICE/HERA/kernels/spk/hera_struct_v02.bsp)。转换后的 +z 指向观测甲板，+x 指向高增益天线。太阳翼固定在一个展开角度。火星和 Didymos 场景分别让甲板朝 Deimos 和 Didymos，因此顶点的自阴影系数统一取 1。模型有 46,156 个三角形。
 
+### Juventas 和 Milani（本项目自建）
+
+在本地 `ref/hera/` 的两个同名子目录保存展开构型的 Blender 工程、OBJ 和 MTL。运行 `python -E -P tools/shapes/make_spacecraft.py ref juventas milani` 生成两个 AXMESH2 网格和各自的 64 × 16 PNG 材质图集。OBJ 以米为单位，−Y 向前、Z 向上，保留结构核原点，转换后 +z 朝科学仪器的观测方向，±y 沿太阳翼。两星的光照方向会变，不烘焙自阴影。几何和材质采用 GPL-3.0-or-later。
+
+- [Juventas](https://www.heramission.space/hera-mission-juventas-cubesat) 的翼根和 JuRa 四个端点取自 `hera_juventas_v07.tf` 和 `hera_juventas_struct_v01.bsp`。四根 1.50 m 雷达臂按 [JuRa 论文](https://doi.org/10.1007/s11214-026-01324-4) 的可卷收金属带近似。展开范围 3.210 × 3.086 × 0.459 m，16,772 个三角形。
+- [Milani](https://www.heramission.space/hera-mission-milani-cubesat) 的翼根、ASPECT 四个孔口及侧向 VISTA 位置依据 `hera_milani_v05.tf` 和 `hera_milani_struct_v01.bsp`。展开范围 0.251 × 1.580 × 0.370 m，20,862 个三角形。
+- [ESA 坐标核](https://spiftp.esac.esa.int/data/SPICE/HERA/kernels/fk/)和[结构核](https://spiftp.esac.esa.int/data/SPICE/HERA/kernels/spk/)约束安装位置和方向。铰链、翼板细节、光学口径和材质颜色参考 [ESA 发射手册](https://esamultimedia.esa.int/docs/HERA_Launch_Kit.pdf)第 10–11 页近似，未使用原图作贴图。
+
+| 输入 | SHA-256 |
+|---|---|
+| `juventas.obj` | `38de2f1dd198ea922f00fc4b778b371afa016b7761ed32ead78cc4e427272bec` |
+| `juventas.mtl` | `212431d9f6781063f70e307b71f48b096741f2899ec8c21b3a31501d78325888` |
+| `milani.obj` | `a4d461a3c324e8f6768d284131c6a64d8ba01c8d6b94f1fb8e743e8278bcf387` |
+| `milani.mtl` | `7a6e0e194e963f828d0050c97602304264a1e27ddd231de22dcb01b2789621df` |
+
 ### ISEE-3 的组装
 
 NASA 的 ISEE-3 是给 3D 打印的散件（英寸，鼓 69.6 英寸宽 = 1.77 m），每根吊杆在自己的文件里、从原点沿 +z 伸出，没有装配图。`make_spacecraft.py` 的 `assembly` 按 JHU/APL 的飞行构型图（eoPortal “ISEE-3 / ICE” 图 3）和 NASA 计划文件（spacecollege.org/?p=245，2026-11-07 查看）装起来：鼓的轴（模型 y）是自转轴；四根刚性吊杆和四根导线天线都从鼓中间那条带（y 27.9–30.2 英寸）伸出，实验吊杆（`Exboom1` 是搜索线圈，`Exboom2` 是磁强计，标称 302 cm）装在鼓上有铰链座的两侧（模型 ±z，座的中心偏 7.15 英寸），惯性吊杆（`Inertia boom`，114 cm）装在与之垂直的两侧，导线天线（`Rad antenna` 拉伸到 49 m）在它们之间的 45° 方向，轴向天线（同一个零件拉伸到 701 cm）沿自转轴上下各一根。文件自己的 `Rad antenna` 是 55 m。`Exboom (empty).stl` 是没有探头的空吊杆，`Thruster.stl` 是一个装不到鼓上任何推力器座的散件，都不用。鼓是打印用的空筒，两端补上 16 边形的盖。转换时在中间带和上下两道环的边缘切分侧面三角形，太阳能电池覆盖其余筒身。颜色为示意。STL 的 +y 转到本体 +z，整船绕黄道北转动。阳光按画面中的朝向计算。

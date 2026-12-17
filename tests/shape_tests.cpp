@@ -866,6 +866,8 @@ void test_spacecraft_models()
                           {"mars.toml", "TGO", "Sun", tdb_from_julian_year(2025.3)},
                           {"mars.toml", "Europa Clipper", "Sun", tdb_from_julian_year(2025.165)},
                           {"mars.toml", "Hera", "Deimos", tdb_from_jd_tdb(jd_from_calendar({2025, 3, 12, 12, 8, 0})), false},
+                          {"didymos.toml", "Juventas", "Dimorphos", tdb_from_julian_year(2027.1), false},
+                          {"didymos.toml", "Milani", "Dimorphos", tdb_from_julian_year(2027.1), false},
                           {"didymos.toml", "DART", "Sun", tdb_from_julian_year(2022.6)},
                           {"didymos.toml", "Hera", "Didymos", tdb_from_jd_tdb(jd_from_calendar({2026, 11, 5, 4, 37, 0})), false},
                           {"rosetta.toml", "Rosetta", "Sun", tdb_from_julian_year(2015.6)},
@@ -1047,6 +1049,8 @@ void test_spacecraft_models()
                           {"mars.toml", "MRO", 13.2, 0.5},                   // 13.6 m in Horizons' notes
                           {"mars.toml", "TGO", 17.5, 0.2},                   // Horizons' notes
                           {"mars.toml", "Europa Clipper", 30.5, 0.2},        // Horizons' notes
+                          {"didymos.toml", "Juventas", 3.210, 0.002},        // opposite JuRa tips
+                          {"didymos.toml", "Milani", 1.580, 0.002},          // deployed wings
                           {"didymos.toml", "DART", 19.0, 0.1},               // the scene's figure
                           {"rosetta.toml", "Rosetta", 32.0, 0.2}};           // [ROS]: the scene's 32 m
     for (const Span& span : spans) {

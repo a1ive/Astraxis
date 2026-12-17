@@ -729,6 +729,13 @@ CRAFT = {
         'atlas_width': 64,
         'format': 'png',
     },
+    # Deployed Hera CubeSats, metres, Blender -Y forward / Z up. +z is the science axis.
+    **{name: {
+        'file': f'hera/{name}/{name}.obj',
+        'origin_m': (0, 0, 0), 'scale': 1.0,
+        'body_x': (-1, 0, 0), 'body_z': (0, 0, 1), 'bake_sun': False,
+        'atlas_width': 64, 'format': 'png',
+    } for name in ('juventas', 'milani')},
     # Akatsuki: the solar cells and the flat antennas face OBJ +z.
     'akatsuki': {
         'file': 'akatsuki/akatsuki.obj',

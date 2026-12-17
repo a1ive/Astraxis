@@ -89,7 +89,7 @@ ctest --test-dir build/linux -C Release --output-on-failure --no-tests=error
 
 ## 待办
 
-- 随 ESA 新核更新 Hera 抵近弧和两颗小行星的位置，补 Milani、Juventas 分离后的模型和轨迹，以及撞击后的 Dimorphos 形状。
+- 跟进 ESA 定轨更新，用重建轨迹替换 Hera 探测预报和 Juventas、Milani 分离方案，补撞击后的 Dimorphos 形状和翻滚姿态。
 - 按 Dyudina 2015 的旋转周期试做土星可见光亮弧，先核对 Leicester 相位表许可。等待 Callisto 空间分辨观测、Io 的 SO₂ 食中时序、Europa 更多食中图像、火星新绿线观测与高度剖面。冰巨星待补夜侧、地方时和垂直剖面的约束。
 - 补海王星暗斑伴云、GDS 形变及其他暗斑，核对 NDS-2018 的后期消退。待正式资料更新 Sincérité 的长度、光学深度和 Égalité 的演化。
 - 补 PDS 70 的光学厚 ¹²CO 和 Mie 波长颜色。HD 206893 采用更高分辨率缺口拟合，并跟进 B I 候选体。旋臂优先参考已有图案速度测量的 MWC 758。

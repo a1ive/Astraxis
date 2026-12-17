@@ -705,10 +705,12 @@ Philae 不在 Horizons 里，用 ESA SPICE Service 的着陆器星历（<https:/
 | `dimorphos.eph` | 120065803 Dimorphos | Didymos 本体 | 同上 | 0.5 m（AXEPH2，参考 GM 3.6047×10⁻⁸ = n0² a³） | 1,030 |
 | `dart_didymos.eph` | −135 DART（最后三天） | 系统质心 | 2022-09-23 23:15:33 .. 撞击 23:15:33.365 TDB | 5 m（AXEPH1） | 14 |
 | `liciacube_didymos.eph` | −210 LICIACube | 系统质心 | 2022-09-11 23:16 .. 2022-09-27 23:15 TDB | 5 m（AXEPH1） | 33 |
-| `didymos_hera.eph` | 2065803 系统质心（由两颗小行星的位置及质量比求得） | 太阳 | 2026-10-28 00:01:06 .. 2026-11-07 01:00:09 TDB | 10 m（AXEPH1） | 23 |
-| `didymos_bary_hera.eph` | −658030 Didymos 本体 | 系统质心 | 同上 | 1 m（AXEPH1） | 58 |
-| `dimorphos_hera.eph` | −658031 Dimorphos | Didymos 本体 | 同上 | 1 m（AXEPH1） | 192 |
-| `hera_didymos.eph` | −91 Hera | Didymos 本体 | 同上 | 2 m（AXEPH1） | 48 |
+| `didymos_hera.eph` | 2065803 系统质心 | 太阳 | 2026-10-28 .. 2027-01-13，01-16 .. 04-17 | 10 m（AXEPH1） | 301 |
+| `didymos_bary_hera.eph` | −658030 Didymos 本体 | 系统质心 | 同上 | 1 m（AXEPH1） | 933 |
+| `dimorphos_hera.eph` | −658031 Dimorphos | Didymos 本体 | 同上 | 1 m（AXEPH1） | 3,188 |
+| `hera_didymos.eph` | −91 Hera | Didymos 本体 | 2026-10-28 .. 11-07，11-10 .. 2027-01-13，01-16 .. 03-03 | 2 m（AXEPH1） | 649 |
+| `juventas_didymos.eph` | −9101 Juventas | Didymos 本体 | 2027-01-16 13:33:17.841 .. 03-24 19:27:13.311 | 0.5 m（AXEPH1） | 832 |
+| `milani_didymos.eph` | −9102 Milani | Didymos 本体 | 2027-01-30 13:42:32.398 .. 04-17 01:39:32.399 | 0.5 m（AXEPH1） | 1,299 |
 
 - **Didymos 和 Dimorphos 不从 Horizons 取**：Horizons 的 920065803、120065803 用的就是解 547，但现在（2026-10-22）对它们 2026-07 以前的查询什么都不返回（没有数据，也没有错误；以太阳或质心为中心时报“No ephemeris prior to 2026-JUL-02”），大概是 2026-10-19 质心改成 ESA 的 Hera 文件之后断了链。`tools/dart/s547_bake.py` 直接读解 547 的 SPK：Naidu & Chesley 2023，“Dimorphos orbit solution JPL 547”，figshare，doi:10.6084/m9.figshare.24256069（CC BY 4.0），文件 `dimorphos_s547.bsp`（51 MB，SHA-256 `bf827c841a997fd79a2c1280801d18b49ba1def66eb9b8be86676cfe3ceb2946`）。里面是 5 型段（离散状态，每 1728 s 一个，ECLIPJ2000 坐标），Dimorphos 相对 Didymos、Didymos 相对系统质心各两段，在撞击时刻分开；工具转到 ICRF（黄赤交角 84381.448″）。同一处还有定轨日志 `Dimorphos.s547.log`；SPK 的注释里有全部拟合参数（Naidu et al. 2024 表 1 的完整位数）
 - **撞击**：速度在撞击时刻跳 2.65 mm/s（沿迹 −2.630、径向 +0.330 mm/s）。撞击前后各 1 秒的状态（分别取自前、后两段）都留作节点，中间的三次插值离真实路径不到 1 mm，场景按节点到节点从表里读出这个脉冲
@@ -716,7 +718,28 @@ Philae 不在 Horizons 里，用 ESA SPICE Service 的着陆器星历（<https:/
 - **DART 最后 48 秒**：Horizons 在导航重建（到 2022-09-26 23:14:45.3 TDB）后面接了一段到撞击的 `dart_2022_269_2022_269_spc_v04`，起点离重建轨迹 6.8 km、方向偏 1.3°（速度跳 0.14 km/s），场景里会在撞击前一秒看到一跳。只用重建轨迹沿直线推到撞击时刻，离 Dimorphos 中心横向 0.14 km、沿迹早到 0.30 s（1.86 km）。`approach_bake.py` 把最后三天的重建轨迹整体平移这 1.86 km，使它在撞击时刻正好到 Dimorphos 中心并在那里结束（Daly et al. 2023 的撞击点离形心 25 m，没有按撞击点瞄准）。撞击速度 6.1448 km/s（Daly 表 1：6.1449 ± 0.0003）
 - **LICIACube**：按 Horizons 原样，离 Dimorphos 中心最近 57.6 km（23:18:20 TDB，Horizons 说明 57.7 km、23:17:11.5 UTC）。表从释放（2022-09-11 23:15 TDB 起有数据）到飞掠后一天；Horizons 的数据一直到 2023-04-01，没有烘焙
 - **对照**（`test_didymos_scene`）：撞前距离 1189.2 m、周期 11.92152 h（表 1：11.921493 h）；撞后两个拱线进动周期的平均周期 11.3678 h（表 1 的稳定值 11.3674 h）；地球在撞击时离 1,132 万 km（Horizons 说明“约 1,100 万 km”）
-- **Hera 抵近弧**：用 SpiceyPy 运行 `python -E -P tools/dart/hera_bake.py <核文件目录>`。三个输入来自 [ESA Hera SPICE 归档](https://spiftp.esac.esa.int/data/SPICE/HERA/kernels/spk/)。`hera_fsr_000008_261028_261107_v01.bsp`（11 月 2 日发布，SHA-256 `54395119b72b2357072e2b3f8eaa5696ddae486be2ef95af782ec8c614cae024`）的实际 SPK 段相对 Didymos 本体，中心号 −658030。两颗小行星取 10 月 20 日发布的日心位置，分别来自 `didymos_fsp_000005_260701_270701_v01.bsp`（`df56c5f3d3a2ae06a72efc2002b8578db4fb6256d73a0915e5fbbb47e0adccf4`）与 `dimorphos_fsp_000005_260701_270701_v01.bsp`（`359f1c11643a3c7c958c335830c52d5b41dc6b78ae01b1a0ca2368ba94fe2466`）。用场景的质量比分解日心和相对运动。普通区间每 30 s 对照原核，10 月 28 日减速附近按 0.5 s 对照。Hera 的最大抽样插值误差 1.5 m，11 月 5 日 04:37 TDB 距 Didymos 中心约 27.803 km。
+
+### Hera 探测与子星任务设计
+
+从 [ESA Hera SPICE 归档](https://spiftp.esac.esa.int/data/SPICE/HERA/kernels/spk/) 下载下表八个核，装好 SpiceyPy 后运行 `python -E -P tools/dart/hera_bake.py <核文件目录>`。取 J2000 几何状态，时间为 TDB。表中的容差约束相对原核的插值误差，飞行预报本身的误差另计。
+
+- **抵近**。按 [ESA 运行核清单](https://spiftp.esac.esa.int/data/SPICE/HERA/kernels/mk/hera_ops.tm) 选用 FSR 8。实际段中心为 Didymos 本体（−658030）。开头几秒速度异常，10 月 28 日 00:01:09 达到 1.29 km/s，前后仅 2.83 m/s，故从 00:01:10 取到 11 月 7 日 01:00:09。11 月 5 日 04:37 距主星中心 27.803 km。
+- **探测预报**。11 月 10 日到 2027 年 1 月 13 日 00:01:09 取日心 FSP 106，减去 Didymos 日心状态。11 月 7 日 FSR 8 末端与该预报相差约 33 km，故中间隐藏 Hera。两颗小行星在这两段连续采用 FSP 5，用场景的质量比求质心和主星绕质心的运动。
+- **画面依据**。[ESA 11 月 25 日公布的影像](https://www.esa.int/articles/about-us/directorates/operations/space-safety/hera/hera-reveals-stadium-sized-asteroid-crater-left-after-spacecraft-impact)显示撞击面的大坑和翻滚。11 月 14 日的场景从 Hera 旁观察，沿 ICRF +x 偏移 7 m 避开机身。[12 月 10 日投影观测](https://www.esa.int/articles/about-us/directorates/operations/space-safety/hera/dimorphos-asteroid-casts-shade-on-its-didymos-parent)给出的拍摄距离为 25–30 km。用预报计算 Dimorphos 位于向阳侧时，其中心到太阳与 Didymos 中心连线的垂距。当天第二次极小值约在 14:43:50，垂距约 177 m，Hera 距主星中心 27.307 km。场景提前 530 s 开始，采用 2.15 km 的侧面视点同时展示 Dimorphos 和投影。时间和构图不对应某一帧照片。
+- **任务设计**。从 2027 年 1 月 16 日起改用 CREMA 2.1 的质心、两颗小行星与 Hera，与 [ESA 规划清单](https://spiftp.esac.esa.int/data/SPICE/HERA/kernels/mk/hera_plan.tm)中的两颗子星 MLP 轨迹配套使用。CREMA 给出系统质心和相对质心的位置，转换到场景的父子关系。规划清单中的 Hera FLP 7 v02 在两次释放时与子星相距 17.7 和 17.8 km，CREMA 2.1 与二者分别相差 0.89 和 0.86 mm。Hera 表到 3 月 3 日 02:00:00.575 为止，双星延续至 Milani 表尾。四张分段表用 172800 s 的最大节点间隔标记空档。
+- **分离**。[JAXA 任务日程](https://hera.isas.jaxa.jp/wp-hera/en/4827/)列出 1 月 16 日和 30 日。MLP 的起点分别为 13:30:17.841 和 13:39:32.398，初始相对速度约 0.04 m/s。子星从 180 s 后的展开构型开始显示，距 Hera 约 7.2 m，一小时后约 144 m。这些均为方案值。
+- **抽样检查**。抵近段每 30 s、其余每 120 s 取样。隔点压缩后在航天器每个节点间隔内等分 16 段，对比原核，在偏差最大处递归加点以分辨短时机动。分离后 180、300 和 3600 s 在母船及相应子星表中都保留节点。再用全部采样检查压缩误差。`test_didymos_scene` 核对抵近距离、投影几何、分离间距和空档。
+
+| 输入 SPK | SHA-256 |
+|---|---|
+| `hera_fsr_000008_261028_261107_v01.bsp` | `54395119b72b2357072e2b3f8eaa5696ddae486be2ef95af782ec8c614cae024` |
+| `didymos_fsp_000005_260701_270701_v01.bsp` | `df56c5f3d3a2ae06a72efc2002b8578db4fb6256d73a0915e5fbbb47e0adccf4` |
+| `dimorphos_fsp_000005_260701_270701_v01.bsp` | `359f1c11643a3c7c958c335830c52d5b41dc6b78ae01b1a0ca2368ba94fe2466` |
+| `hera_fsp_000106_241007_270113_v01.bsp` | `49ad273fe87f04a4b76b08ab9fba9933f2dc4b394b0990114e89387849701603` |
+| `didymos_crema_2_1_ECP_PDP_DCP_261120_270515_v01.bsp` | `e07b8bbc589cd05886b4c708dd64a7a2763992703c74bab0ac4720e98f0acda1` |
+| `hera_sc_crema_2_1_ECP_PDP_DCP_261125_270303_v01.bsp` | `813e5f05f90aa4e27a5f87d36da92b7f24406bb9d62858f124f5618637c959ec` |
+| `hera_juventas_mlp_270116_270324_v02.bsp` | `d56b15507fcfd897bd16845eeffa5cc2e7d30a692f0aa7d396621feb7d760d2f` |
+| `hera_milani_mlp_270130_270417_v01.bsp` | `8509d9dc528d3dfb282e2832f91dec4c8c826f4eede3fb37723b1a48d9c9cf9d` |
 
 ## Shoemaker-Levy 9（`jupiter.toml`，`tools/sl9/`）
 

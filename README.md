@@ -25,7 +25,7 @@ Astraxis is an astronomy background app with planets, spacecraft and stars anima
 | Venus | Venus Express, Akatsuki, Zoozve and spacecraft flybys |
 | Mars | Phobos and Deimos, Mars orbiters, and comets Siding Spring and 3I/ATLAS |
 | Rosetta & 67P | Rosetta's comet rendezvous and Philae's landing |
-| DART & Didymos | DART's impact, LICIACube's flyby and Dimorphos's orbit without the impact |
+| DART & Didymos | DART's impact and the orbit without it, LICIACube's flyby, Hera's survey, Dimorphos's shadow and the planned Juventas and Milani deployments |
 | ISEE-3 / ICE | L1 halo orbit, lunar flybys and comet encounters |
 | Parker Solar Probe | Venus flybys, close solar passes and an enhanced white-light corona |
 | Solar eclipses | 2017 and 2024 eclipses above Earth, and Earth's red rim from near the Moon in 2022 |

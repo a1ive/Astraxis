@@ -2775,6 +2775,54 @@ void test_didymos_scene()
         const double moon_range = glm::length(rel(dimorphos, didymos, approach));
         check(std::abs(hera_range - 27.803) < 0.01, "Hera's ESA approach range (km)", hera_range);
         check(moon_range > 1.0 && moon_range < 1.3, "Dimorphos' orbital radius during Hera's approach (km)", moon_range);
+
+        auto at = [](CalendarDateTime date) { return tdb_from_jd_tdb(jd_from_calendar(date)); };
+        auto visible = [&](int i) { return scene.bodies[static_cast<size_t>(i)].visible; };
+        scene.update(at({2026, 11, 8, 12, 0, 0}));
+        check(!visible(hera) && visible(didymos), "no line between incompatible Hera predictions");
+        scene.update(at({2027, 1, 14, 12, 0, 0}));
+        check(!visible(hera) && !visible(didymos), "gap before the CREMA design scenario");
+
+        const auto survey = std::find_if(scene.events.begin(), scene.events.end(), [&](const SceneEvent& e) {
+            return e.observer == hera && e.focus == didymos;
+        });
+        check(survey != scene.events.end() &&
+                  glm::length(survey->observer_offset_km) > scene.bodies[static_cast<size_t>(hera)].equatorial_radius_km,
+              "survey viewpoint clears Hera's hull and wings");
+
+        // ESA AFC [AFC]: on Dec 10 Hera photographed the shadow from 25-30 km away.
+        const double crossing = at({2026, 12, 10, 14, 43, 50});
+        scene.update(crossing);
+        const glm::dvec3 to_sun = glm::normalize(rel(scene.find("Sun"), didymos, crossing));
+        const glm::dvec3 satellite = rel(dimorphos, didymos, crossing);
+        const double offset = glm::length(glm::cross(satellite, to_sun));
+        const double range = glm::length(rel(hera, didymos, crossing));
+        check(visible(hera) && visible(dimorphos) && range > 25.0 && range < 30.0, "AFC shadow range (km)", range);
+        check(glm::dot(satellite, to_sun) > 0.0 && std::abs(offset - 0.177) < 0.002,
+              "Dimorphos casts its shadow inside Didymos' limb (km)", offset);
+
+        const int juventas = scene.find("Juventas");
+        const int milani = scene.find("Milani");
+        check(juventas > 0 && milani > 0, "both Hera probes in didymos.toml");
+        if (juventas <= 0 || milani <= 0) {
+            return;
+        }
+        check(!visible(juventas) && !visible(milani), "no deployed probes in the December survey");
+        // MLP relative to CREMA 2.1. Using the FLP carrier instead misses by about 18 km.
+        for (auto [probe, release] : {std::pair{juventas, at({2027, 1, 16, 13, 30, 17}) + 0.841},
+                                      std::pair{milani, at({2027, 1, 30, 13, 39, 32}) + 0.398}}) {
+            scene.update(release + 179.0);
+            check(!visible(probe), "deployed mesh hidden until clear of Hera");
+            scene.update(release + 181.0);
+            const double metres = 1000.0 * glm::length(rel(probe, hera, release + 181.0));
+            check(visible(hera) && visible(probe) && std::abs(metres - 7.24) < 0.01, "probe clears Hera (m)", metres);
+            const double hour = 1000.0 * glm::length(rel(probe, hera, release + 3600.0));
+            check(std::abs(hour - 144.08) < 0.03, "probe one hour after release (m)", hour);
+        }
+        scene.update(at({2027, 2, 21, 0, 0, 0}));
+        check(visible(hera) && visible(juventas) && visible(milani), "all three spacecraft surveying the pair");
+        scene.update(at({2027, 4, 1, 0, 0, 0}));
+        check(!visible(hera) && !visible(juventas) && visible(milani), "each trajectory ends independently");
     }
 }
 
