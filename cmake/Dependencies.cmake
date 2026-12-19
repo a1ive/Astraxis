@@ -18,7 +18,7 @@ set(SDL_CAMERA OFF CACHE BOOL "" FORCE)
 
 FetchContent_Declare(SDL3
     GIT_REPOSITORY https://github.com/libsdl-org/SDL.git
-    GIT_TAG        release-3.4.20
+    GIT_TAG        release-3.4.22
     GIT_SHALLOW    TRUE
     SYSTEM
 )
@@ -39,7 +39,7 @@ FetchContent_Declare(glm
 
 FetchContent_Declare(imgui
     GIT_REPOSITORY https://github.com/ocornut/imgui.git
-    GIT_TAG        v1.93.0
+    GIT_TAG        v1.93.1
     GIT_SHALLOW    TRUE
     SYSTEM
 )
@@ -48,7 +48,7 @@ FetchContent_Declare(imgui
 
 FetchContent_Declare(tomlplusplus
     GIT_REPOSITORY https://github.com/marzer/tomlplusplus.git
-    GIT_TAG        v3.4.0
+    GIT_TAG        v3.5.1
     GIT_SHALLOW    TRUE
     SYSTEM
 )
@@ -57,19 +57,11 @@ FetchContent_Declare(tomlplusplus
 
 FetchContent_Declare(stb
     GIT_REPOSITORY https://github.com/nothings/stb.git
-    GIT_TAG        d14d46f6b44456eb88beac58cba833a4135d4c89
+    GIT_TAG        21866938dc8288aec83f31bb02e655a0d3847cd7
     SYSTEM
 )
 
 FetchContent_MakeAvailable(SDL3 glm imgui tomlplusplus stb)
-
-# toml++ prints floats through std::to_chars (shortest round trip: 0.04, not
-# 0.040000000000000001) only on MSVC by default; GCC >= 11 and Clang with
-# libstdc++ support it too. Set for every user of toml++, so that its inline
-# functions are the same in all targets.
-if(NOT MSVC AND NOT APPLE)
-    target_compile_definitions(tomlplusplus_tomlplusplus INTERFACE TOML_FLOAT_CHARCONV=1)
-endif()
 
 add_library(stb INTERFACE)
 target_include_directories(stb SYSTEM INTERFACE ${stb_SOURCE_DIR})

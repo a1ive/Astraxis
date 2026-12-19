@@ -7,12 +7,12 @@ Astraxis is licensed under GPL-3.0-or-later (see [LICENSE](LICENSE)). It include
 | Component | Version | License | Source |
 |---|---|---|---|
 | VC-LTL5 (optional Windows runtime) | v5.3.1 | EPL-2.0 | <https://github.com/Chuyu-Team/VC-LTL5/tree/v5.3.1> |
-| SDL3 | release-3.4.16 | Zlib | <https://github.com/libsdl-org/SDL> |
+| SDL3 | release-3.4.22 | Zlib | <https://github.com/libsdl-org/SDL> |
 | GLM | 1.0.3 | MIT (or Happy Bunny License) | <https://github.com/g-truc/glm> |
-| Dear ImGui | v1.92.9b | MIT | <https://github.com/ocornut/imgui> |
+| Dear ImGui | v1.93.1 | MIT | <https://github.com/ocornut/imgui> |
 | ProggyClean / ProggyForever fonts (embedded in Dear ImGui) | — | MIT | <https://github.com/bluescan/proggyfonts>, <https://github.com/ocornut/proggyforever> |
-| toml++ | v3.4.0 | MIT | <https://github.com/marzer/tomlplusplus> |
-| stb_image | commit 2c980bb | MIT (or Public Domain) | <https://github.com/nothings/stb> |
+| toml++ | v3.5.1 | MIT | <https://github.com/marzer/tomlplusplus> |
+| stb_image | commit 2186693 | MIT (or Public Domain) | <https://github.com/nothings/stb> |
 | Orbit-Simulate-Part-For-Toward-Astral-Harbor | — | Apache-2.0 | <https://github.com/Jessie-na/Orbit-Simulate-Part-For-Toward-Astral-Harbor> |
 
 The Kerr-metric geodesic integrator (`src/ephem/kerr_geodesic.hpp`, `src/ephem/kerr_geodesic.cpp`) is a modified C++ port of `RelativityMath.cs` and `GRPhysicsJob.cs` from Orbit-Simulate-Part-For-Toward-Astral-Harbor.
