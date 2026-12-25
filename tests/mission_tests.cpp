@@ -4,6 +4,7 @@
 
 #include "core/math.hpp"
 #include "core/time.hpp"
+#include "ephem/coast.hpp"
 #include "ephem/ephemeris.hpp"
 #include "ephem/kepler.hpp"
 #include "ephem/mean_element_orbit.hpp"
@@ -2783,8 +2784,57 @@ void test_didymos_scene()
         scene.update(at({2027, 1, 14, 12, 0, 0}));
         check(!visible(hera) && !visible(didymos), "gap before the CREMA design scenario");
 
+        // ESA/AFC/Harrison Agrusa, 31 Oct 2026: rounded Hera ranges on
+        // the mapping animation, independent of the illustrative rocks.
+        const double start = tdb_from_utc_jd(jd_from_calendar({2026, 10, 31, 10, 2, 0}));
+        const double end = tdb_from_utc_jd(jd_from_calendar({2026, 10, 31, 22, 35, 0}));
+        const BoulderSwarm& swarm = scene.boulders;
+        check(swarm.primary == didymos && swarm.tracks.size() == 256 && swarm.covers(start + 1) &&
+                  swarm.covers(end - 1) && !swarm.covers(start - 1) && !swarm.covers(end + 1) &&
+                  !swarm.covers(impact) && !swarm.covers(approach),
+              "boulders only during the Hera mapping sequence");
+        check(std::abs(glm::length(rel(hera, didymos, start)) - 59.0) < 0.5 &&
+                  std::abs(glm::length(rel(hera, didymos, end)) - 54.0) < 0.5,
+              "AFC mapping ranges at first and last frame");
+        const auto mapping = std::find_if(scene.events.begin(), scene.events.end(), [](const SceneEvent& e) {
+            return e.boulders_enhanced;
+        });
+        check(mapping != scene.events.end() && mapping->observer == hera && mapping->focus == didymos &&
+                  glm::length(mapping->observer_offset_km) > scene.bodies[static_cast<size_t>(hera)].equatorial_radius_km &&
+                  std::abs(mapping->t_tdb - start - 1200.0) < 0.001 && mapping->fov_deg == 5.5,
+              "mapping shot clears Hera with a full twenty minutes of history and AFC vertical field");
+
+        // Cross-check the Python integration with the engine's separate
+        // zonal-harmonic recurrence and tidal acceleration, between knots.
+        const Body& body = scene.bodies[static_cast<size_t>(didymos)];
+        CoastGravity gravity;
+        gravity.mu = body.body_gm_km3_s2;
+        gravity.pole = body.pole;
+        gravity.zonal = body.zonal_harmonics;
+        gravity.radius_km = body.gravity_radius_km;
+        gravity.tides.push_back({scene.bodies[static_cast<size_t>(dimorphos)].body_gm_km3_s2,
+                                 [&](double t) { return rel(dimorphos, didymos, t); }});
+        bool valid = true;
+        int in_field = 0;
+        const glm::dvec3 camera = rel(hera, didymos, start);
+        const glm::dvec3 forward = -glm::normalize(camera);
+        const glm::dvec3 right = glm::normalize(glm::cross(forward, scene.bodies.front().pole));
+        const glm::dvec3 up = glm::cross(right, forward);
+        for (const auto& rock : swarm.tracks) {
+            const State s = rock.motion.eval(start);
+            const glm::dvec3 d = s.position - camera;
+            const double half = glm::dot(d, forward) * std::tan(2.75 * kDegToRad);
+            if (std::abs(glm::dot(d, right)) < half && std::abs(glm::dot(d, up)) < half) ++in_field;
+            const double speed = glm::length(s.velocity) * 1e5;
+            const State later = coast(gravity, s, start, 7200.0);
+            valid = valid && rock.diameter_m >= 0.21f && rock.diameter_m <= 0.86f && speed > 1 && speed < 25 &&
+                    glm::length(later.position - rock.motion.eval(start + 7200.0).position) < 0.00002;
+        }
+        check(valid, "metre-scale and smaller test particles match independent two-hour coasts to 2 cm");
+        check(in_field >= 20 && in_field <= 50, "dozens of points in the central AFC square", in_field);
+
         const auto survey = std::find_if(scene.events.begin(), scene.events.end(), [&](const SceneEvent& e) {
-            return e.observer == hera && e.focus == didymos;
+            return e.observer == hera && e.focus == didymos && !e.boulders_enhanced;
         });
         check(survey != scene.events.end() &&
                   glm::length(survey->observer_offset_km) > scene.bodies[static_cast<size_t>(hera)].equatorial_radius_km,

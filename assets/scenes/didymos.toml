@@ -40,6 +40,10 @@
 #        https://hera.isas.jaxa.jp/wp-hera/en/4827/
 # [AFC]  ESA Hera Asteroid Framing Camera releases, 2026-11-25 (crater and tumbling)
 #        and 2026-12-14 (Dec 10 shadow). Links and viewing geometry in assets/ephem/SOURCES.md.
+# [ROCK] ESA/AFC/Harrison Agrusa, "Hera mapping boulders", 2026-12-21.
+#        2026-10-31 10:02..22:35 UTC, range 59..54 km. Synthetic test particles
+#        (tools/dart/boulders.py), no measured individual orbits or assumed DART origin.
+#        https://www.esa.int/media/hera-mapping-boulders
 # [CUBE] Deployed models based on ESA's launch kit, structure and frame kernels
 #        (assets/shapes/SOURCES.md). Science axes point at Dimorphos, roll illustrative.
 # [MDLH] Hera, modeled for this project from the ESA launch kit, flight photographs and
@@ -332,6 +336,10 @@ trail_history_days = 0.5
 type = "ephemeris"
 file = "ephem/milani_didymos.eph"
 
+[boulders]                                # [ROCK]
+primary = "Didymos"
+file = "ephem/didymos.boulders"
+
 [[frames]]
 name = "Heliocentric"
 type = "inertial"
@@ -464,6 +472,24 @@ name = "Dimorphos without DART"
 time_tdb = "2022-09-26 23:15:33.365"
 burn_s = 1.0
 days = 3.0
+
+# [ROCK] Twenty minutes into the mapping sequence. The vertical field matches
+# AFC, with extra width on a landscape display. Same camera clearance as [AFC].
+[[events]]
+name = "Hera maps the boulder swarm (2026-10-31)"
+time = "2026-10-31 10:22"
+focus = "Didymos"
+observer = "Hera"
+observer_offset_km = [0.007, 0.0, 0.0]
+frame = "Didymos-centered"
+fov_deg = 5.5
+warp = 480.0
+hide_orbits = true
+boulders_enhanced = true
+caption = """\
+    Hera spotted hundreds of small rocks moving around the pair at a few centimetres \
+    per second. Did DART dislodge them? Their origin is still unknown. Bright points \
+    and blue trails show twenty minutes of simulated motion, with sizes exaggerated."""
 
 [[events]]
 name = "Hera approaches Didymos (2026-11-04)"

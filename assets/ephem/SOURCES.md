@@ -741,6 +741,16 @@ Philae 不在 Horizons 里，用 ESA SPICE Service 的着陆器星历（<https:/
 | `hera_juventas_mlp_270116_270324_v02.bsp` | `d56b15507fcfd897bd16845eeffa5cc2e7d30a692f0aa7d396621feb7d760d2f` |
 | `hera_milani_mlp_270130_270417_v01.bsp` | `8509d9dc528d3dfb282e2832f91dec4c8c826f4eede3fb37723b1a48d9c9cf9d` |
 
+### Hera 观测到的岩块群（2026-10-31）
+
+[ESA 公告](https://www.esa.int/articles/about-us/directorates/operations/space-safety/hera/hera-asteroid-mission-versus-boulders-what-next)给出数百块、足球到洗衣机大小、每秒几厘米的量级，来源仍在研究中。[ESA/AFC/Harrison Agrusa 的制图动画](https://www.esa.int/media/hera-mapping-boulders)区分了检测点和轨迹，岩块未按比例绘制。首尾帧标注 10:02 和 22:35 UTC，Hera 距 Didymos 59 和 54 km。场景用原有 FSR 8 表算得 59.03 和 54.43 km。[HyperScout H 的 11 帧合成图](https://www.esa.int/media/long-exposure-hyperscout-h-image-reveals-boulders)是 11 月 3 日另一次观测，已扣除两颗小行星。
+
+装好 NumPy 后，在仓库根目录运行 `python -E -P tools/dart/boulders.py`。输入为上面的 `dimorphos_hera.eph` 和 `hera_didymos.eph`（后者仅核对视场）。输出 `didymos.boulders`，SHA-256 为 `d5824e7d1d56dae83c92145481593d621357a6f1158bf534a3d1e2d60b4d14d5`。
+
+- **样本**。没有逐块状态表。选 256 颗无质量粒子，随机种子 65803。直径在 0.22–0.85 m 间按对数均匀取样。初始半径在 2–19 km 间均匀取样，轨道法向略偏向自转轴，顺逆行都有。切向速度取当地圆速度的 0.75–1.18 倍，径向分量在 ±0.25 倍内。筛掉靠近主星中心 1.5 km 或卫星中心 0.6 km 以内的轨迹。分布和截断均为示意，整段速度中位数约 5.7 cm/s。
+- **积分**。按场景时钟把 UTC 加 69.184 s 近似为 TDB。用 Didymos 本体 GM 和 J2，加 Dimorphos 对粒子和主星的引力差。在平移不旋转的主星中心系用 RK4 每 50.2 s 积分一步。每条轨迹存 31 个等距节点，位置和速度用单精度。每 251 s 对照积分结果，Hermite 插值抽查最大位置差约 2.8 mm。这个误差只衡量存储和插值。测试另用引擎的 `CoastGravity` 复算两小时。
+- **画面**。[AFC 仪器核 v06](https://spiftp.esac.esa.int/data/SPICE/HERA/kernels/ik/hera_afc_v06.ti)给出 5.5° 方形视场。用场景默认朝上方向、Hera 中心到 Didymos 中心的视线，首帧方形内有 32 个模拟点（遮挡和亮度筛选前），与动画小窗里数十个标记的量级相符。事件在 10:22 UTC 开始，相机离 Hera 中心 7 m。暖色点为当前位置，蓝迹每 50 s 取一个过去位置，按当前镜头投影过去 20 分钟。该事件压暗星空、增强亮点，未拟合实际光度或逐点对应。观测窗口外隐藏全部岩块。
+
 ## Shoemaker-Levy 9（`jupiter.toml`，`tools/sl9/`）
 
 ```

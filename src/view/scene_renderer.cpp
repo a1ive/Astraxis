@@ -2234,6 +2234,65 @@ void SceneRenderer::build_comet_items(const Simulation& sim, const OutputView& o
     }
 }
 
+// Unresolved, sunlit rocks share the depth-tested Gaussian pass with comet
+// grains. The mapping view adds a trail in the current primary-centered
+// frame, not a streak caused by the motion of the spacecraft.
+float SceneRenderer::add_boulders(const Simulation& sim, const CameraView& view)
+{
+    const Scene& scene = sim.scene();
+    const BoulderSwarm& swarm = scene.boulders;
+    const double now = sim.clock().t_tdb;
+    if (!swarm.covers(now)) return 0.0f;
+    const Body& primary = scene.bodies[static_cast<size_t>(swarm.primary)];
+    if (!primary.visible) return 0.0f;
+
+    const int event = scene.active_event();
+    const glm::dvec3 center = primary.world_position - view.position;
+    const glm::dvec3 sun = glm::normalize(scene.sun_position() - primary.world_position);
+    const double px_per_radian = 0.5 * view.viewport.y * view.focal_y;
+    const FrameTransform& frame = scene.current_transform();
+    auto& splats = m_dust.splats();
+    // Fade the overlay and background suppression together at the ends
+    // of the data and when zoomed too far out to separate the points.
+    double gain = 0.0;
+    if (event >= 0 && scene.events[static_cast<size_t>(event)].boulders_enhanced) {
+        const auto& arc = swarm.tracks.front().motion;
+        const double edge = std::min(now - arc.start(), arc.end() - now);
+        const double primary_px = primary.equatorial_radius_km * px_per_radian / std::max(glm::length(center), 1e-9);
+        gain = glm::smoothstep(0.0, 600.0, edge) * glm::smoothstep(2.0, 12.0, primary_px);
+    }
+    constexpr int kHistory = 24;
+    for (const auto& track : swarm.tracks) {
+        const double radius = 0.0005 * track.diameter_m;
+        for (int i = 0; i <= (gain > 0.0 ? kHistory : 0); ++i) {
+            const double t = now - i * (1200.0 / kHistory);
+            if (t < track.motion.start()) break;
+            const glm::dvec3 p = frame.direction_to_display(track.motion.eval(t).position);
+            // Parallel sunlight, spherical primary. The depth buffer handles
+            // occultations by either mesh from the viewer's direction.
+            if (glm::dot(p, sun) < 0.0 && glm::length(glm::cross(p, sun)) < primary.equatorial_radius_km) continue;
+            const glm::dvec3 rel = center + p;
+            const double distance = glm::length(rel);
+            if (distance <= radius) continue;
+            const double sigma = std::max(0.5 * radius, kDustMinPx * distance / px_per_radian);
+            const double phase = 0.5 * (1.0 - glm::dot(rel / distance, sun));
+            // The shader divides luminosity by 2 pi sigma^2. Outside the
+            // event the flux scales with the projected area. In the event
+            // keep a readable peak for subpixel detections and fade the past.
+            const double weight = i == 0 ? 1.0 : 0.17 * (1.0 - static_cast<double>(i) / (kHistory + 1));
+            const double peak = sigma * sigma * (0.25 + track.diameter_m);
+            const double area = glm::mix(i == 0 ? 0.12 * radius * radius : 0.0, peak, gain);
+            DustSplat point;
+            point.position = glm::vec3(rel);
+            point.sigma_km = static_cast<float>(sigma);
+            point.color = i == 0 ? glm::vec3(1.0f, 0.93f, 0.79f) : glm::vec3(0.51f, 0.79f, 1.0f);
+            point.luminosity = static_cast<float>(2.0 * kPi * phase * area * weight);
+            splats.push_back(point);
+        }
+    }
+    return static_cast<float>(gain);
+}
+
 void SceneRenderer::add_accretion_gas(const Simulation& sim, const CameraView& view)
 {
     const Scene& scene = sim.scene();
@@ -3069,6 +3128,7 @@ void SceneRenderer::render(const Frame& frame, const Simulation& sim, const Outp
     profile.stage("BuildEffects");
     build_habitable_zones(sim, output_view, options);
     build_comet_items(sim, output_view, options);
+    const float mapping = add_boulders(sim, view);
     add_accretion_gas(sim, view);
 
     // Uploads (copy passes) must precede the render passes.
@@ -3102,7 +3162,8 @@ void SceneRenderer::render(const Frame& frame, const Simulation& sim, const Outp
     profile.stop();
     SDL_GPURenderPass* pass = targets.begin_scene_pass(frame.cmd, {0.0f, 0.0f, 0.0f, 1.0f});
     profile.stage("Sky");
-    const float sky = static_cast<float>(sim.sky_visibility());
+    // Suppress the bright Galactic background for the moving-point map.
+    const float sky = static_cast<float>(sim.sky_visibility()) * (1.0f - 0.996f * mapping);
     m_starfield.draw(frame.cmd, pass, view, options.star_brightness * sky, sky);
 
     SunLight sun;

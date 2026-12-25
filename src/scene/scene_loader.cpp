@@ -443,6 +443,7 @@ private:
     void parse_orbit_snapshots(const toml::table* t, const std::string& ctx, OrbitSnapshots& s, const Scene& out);
     std::shared_ptr<const EphemerisTable> load_table(const std::string& file, const std::string& ctx);
     void load_ring_profile(const std::string& file, const std::string& ctx, RingSystem& rings) const;
+    void load_boulders(const std::string& file, BoulderSwarm& swarm) const;
     void load_belt(const std::string& file, const std::string& ctx, SceneBelt& belt) const;
     std::shared_ptr<const SpinTable> load_spin_table(const std::string& file, const std::string& ctx) const;
     int body_ref(const Scene& scene, const toml::table& t, std::string_view key, const std::string& ctx,
@@ -927,6 +928,46 @@ std::shared_ptr<const SpinTable> Loader::load_spin_table(const std::string& file
         table->knots.push_back(knot);
     }
     return table;
+}
+
+// tools/dart/boulders.py, little endian: magic, two uint32 counts, two
+// doubles (start TDB and spacing in seconds), then float32 diameter in m
+// and the float32 position and velocity knots (km, km/s) for each track.
+void Loader::load_boulders(const std::string& file, BoulderSwarm& swarm) const
+{
+    std::ifstream in(m_asset_root / file, std::ios::binary);
+    char magic[8];
+    uint32_t count, samples;
+    double start, step;
+    if (!in.read(magic, 8) || std::memcmp(magic, "AXBOLD1", 8) != 0 ||
+        !in.read(reinterpret_cast<char*>(&count), sizeof(count)) ||
+        !in.read(reinterpret_cast<char*>(&samples), sizeof(samples)) ||
+        !in.read(reinterpret_cast<char*>(&start), sizeof(start)) ||
+        !in.read(reinterpret_cast<char*>(&step), sizeof(step)) ||
+        count == 0 || samples < 2 || uint64_t(count) * samples > 1000000 ||
+        !std::isfinite(start) || !(step > 0.0) || !std::isfinite(start + samples * step)) {
+        fail("boulders", "invalid track header in '" + file + "'");
+    }
+    swarm.tracks.resize(count);
+    for (auto& track : swarm.tracks) {
+        if (!in.read(reinterpret_cast<char*>(&track.diameter_m), sizeof(float)) ||
+            !std::isfinite(track.diameter_m) || track.diameter_m <= 0.0f) {
+            fail("boulders", "invalid diameter in '" + file + "'");
+        }
+        std::vector<EphemerisTable::Knot> knots;
+        knots.reserve(samples);
+        for (uint32_t i = 0; i < samples; ++i) {
+            float s[6];
+            const double t = start + i * step;
+            if (!in.read(reinterpret_cast<char*>(s), sizeof(s)) ||
+                !std::all_of(s, s + 6, [](float x) { return std::isfinite(x); }) ||
+                (i && t <= knots.back().t)) {
+                fail("boulders", "invalid state in '" + file + "'");
+            }
+            knots.push_back({t, {s[0], s[1], s[2]}, {s[3], s[4], s[5]}});
+        }
+        track.motion.set_knots(std::move(knots));
+    }
 }
 
 // Belt file (tools/belts/make_belts.py), little endian:
@@ -2802,6 +2843,11 @@ void Loader::parse(const toml::table& root, Scene& out)
         }
     }
 
+    if (const toml::table* swarm = root["boulders"].as_table()) {
+        out.boulders.primary = body_ref(out, *swarm, "primary", "boulders", false);
+        load_boulders(get_string(*swarm, "file", "boulders"), out.boulders);
+    }
+
     if (const toml::array* events = root["events"].as_array()) {
         for (const auto& node : *events) {
             const toml::table* t = node.as_table();
@@ -2893,6 +2939,10 @@ void Loader::parse(const toml::table& root, Scene& out)
             e.observer_body_fixed = (*t)["observer_body_fixed"].value<bool>().value_or(false);
             if (e.observer_body_fixed && e.observer != e.focus) {
                 fail(ctx, "observer_body_fixed needs observer to be the focus");
+            }
+            e.boulders_enhanced = (*t)["boulders_enhanced"].value<bool>().value_or(false);
+            if (e.boulders_enhanced && !out.boulders.covers(e.t_tdb)) {
+                fail(ctx, "boulders_enhanced needs boulder tracks covering the event");
             }
             e.corona_enhanced = (*t)["corona_enhanced"].value<bool>().value_or(false);
             e.disk_shifts = (*t)["disk_shifts"].value<bool>().value_or(true);

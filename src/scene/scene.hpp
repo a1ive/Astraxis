@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/time.hpp"
+#include "ephem/ephemeris.hpp"
 #include "ephem/motion.hpp"
 #include "ephem/jet.hpp"
 #include "ephem/riaf.hpp"
@@ -718,6 +719,19 @@ struct SceneBelt {
 // Heliocentric ICRF position (km) of object `index` of a belt at t_tdb.
 glm::dvec3 belt_position(const SceneBelt& belt, size_t index, double t_tdb);
 
+// Massless test particles, with ICRF states relative to the primary.
+// All tracks cover the same finite observation window.
+struct BoulderSwarm {
+    struct Track {
+        float diameter_m = 0.0f;
+        EphemerisTable motion;
+    };
+    int primary = -1;
+    std::vector<Track> tracks;
+
+    bool covers(double t) const { return !tracks.empty() && tracks.front().motion.covers(t); }
+};
+
 // A moment worth jumping to (e.g. a flyby).
 struct SceneEvent {
     std::string name;
@@ -739,6 +753,7 @@ struct SceneEvent {
     glm::dvec3 aim_offset_km{0.0};   // what the camera looks at, from the focus' center (with observer)
     bool observer_body_fixed = false; // both offsets are in the focus' body frame: the camera turns with it
     double fov_deg = 45.0;
+    bool boulders_enhanced = false; // brighten unresolved rocks and show recent positions
     bool corona_enhanced = false; // white-light enhancement near Parker
     // Black holes' disks: Doppler and gravitational frequency shifts (color and
     // brightness) while the event is active. Off: the disk as filmed for
@@ -932,6 +947,7 @@ public:
     // "kerbin"); also the calendar of the scene's own start and event times.
     Calendar calendar = Calendar::Gregorian;
     std::vector<SceneBelt> belts;
+    BoulderSwarm boulders;
     LightCurve light_curve;
     ObservedLightCurve observed_light_curve;
     // A colliding-wind binary's dust spiral (WR 104); disabled in most scenes.

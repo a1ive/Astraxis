@@ -105,6 +105,8 @@ private:
     void build_habitable_zones(const Simulation& sim, const OutputView& view, const ViewOptions& options);
     void build_belt_items(const Simulation& sim, const OutputView& view, const ViewOptions& options);
     void build_comet_items(const Simulation& sim, const OutputView& view, const ViewOptions& options);
+    // Returns the strength of the mapping overlay for sky suppression.
+    float add_boulders(const Simulation& sim, const CameraView& view);
     void add_accretion_gas(const Simulation& sim, const CameraView& view);
     // A colliding-wind binary's dust spiral: its grains (once per scene) and this frame's look.
     void load_pinwheel(const Scene& scene);
